@@ -3,8 +3,7 @@
 const javaTabs = [
   {id:"daily",title:"На сегодня",icon:"clock"},
   {id:"all",title:"Все карточки",icon:"layers"},
-  {id:"progress",title:"Прогресс",icon:"level"},
-  {id:"interview",title:"Собеседование",icon:"user"}
+  {id:"progress",title:"Прогресс",icon:"level"}
 ];
 const chapters = [
   ["Знакомство с Java","intro basics"],
@@ -59,6 +58,13 @@ function mastery(days) {
   return scores;
 }
 
+function progressBand(score) {
+  return score===100 ? "gold" : score>=80 ? "green" : score>=50 ? "blue" : score>=30 ? "orange" : score>0 ? "red" : "new";
+}
+function cardFormat(c) {
+  return c.code ? c.q : "Понятие";
+}
+
 function catalog(days) {
   const scores=mastery(days);
   const average = cards => Math.floor(cards.reduce((sum,c)=>sum+(scores[c.id]||0),0)*10/cards.length)/10;
@@ -83,12 +89,12 @@ function catalog(days) {
     const level=$("#difficulty").value;
     const group=$("#chapter").value;
     const matches=(c,title)=> (!level||level===levels[c.level]) &&
-      [c.q,c.code,title,c.deck.title].join(" ").toLowerCase().includes(query);
+      [c.q,c.code,cardFormat(c),title,c.deck.title].join(" ").toLowerCase().includes(query);
     function link(c,short=false){
       const score=scores[c.id]||0;
       const label=short?c.q:(c.code||c.q);
-      return `<a class="${short?"shortcut":"question-link"} ${score===100?"golden":""}" href="#java/${c.id.replace("-","/")}">
-        ${short?icon(c.q==="Найди ошибку"?"terminal":"code",16):""}<span>${short?"":"<small>"+levels[c.level]+"</small> "}${escapeHTML(label)}</span><b>${score===100?"★ ":""}${score}%</b></a>`;
+      return `<a class="${short?"shortcut":"question-link"} ${score===100?"golden":""}" data-band="${progressBand(score)}" href="#java/${c.id.replace("-","/")}">
+        ${short?icon(c.q==="Найди ошибку"?"terminal":"code",16):""}<span>${short?"":`<span class="tags"><small>${levels[c.level]}</small><small>${escapeHTML(cardFormat(c))}</small></span>`}${escapeHTML(label)}</span><b>${score===100?"★ ":""}${score}%</b></a>`;
     }
     const rows=groups.map(({title,decks},i)=>{
       if(group!=="" && +group!==i)return "";
@@ -166,7 +172,6 @@ function javaView(id) {
   displayedDate = dayKey();
   const daily = id === "daily" || !id;
   const days = user.days ??= {};
-  if(id==="interview")return interviewView();
   if(id==="all") return catalog(days);
   if(id==="progress") return javaProgress(days);
   const date = dayKey();
@@ -207,9 +212,9 @@ function javaView(id) {
       <div class="deck-title"><h1>${daily?"Карточки дня":"Тренировка"}</h1>
       ${daily?`<span>${dateLabel(date)}</span>`:`<select id="topic" aria-label="Тема"><option value="mix">Все темы · ${bank.length}</option>${options}</select>`}</div>
       ${daily?`<div class="score">Сегодня ${n} / ${goal}<progress aria-label="Ответов за день" value="${n}" max="${goal}"></progress><span>Знаю · ${yes}</span><span>Не знаю · ${n-yes}</span></div>`:'<p class="free-note"><a href="#java/all">← К темам</a> · Свободная тренировка</p>'}
-      ${card?`<div class="flip-zone ${level===100?"golden":""}"><button id="flip" aria-pressed="false">
+      ${card?`<div data-band="${progressBand(level)}" class="flip-zone ${level===100?"golden":""}"><button id="flip" aria-pressed="false">
         ${[card.q,card.a].map((text,i)=>`<span class="side ${i?"reverse":""}" aria-hidden="${!!i}">
-          <span class="pill">${icon(card.deck.icon,17)} ${card.deck.title} · ${levels[card.level]} · ${current+1} / ${list.length}</span>
+          <span class="pill">${icon(card.deck.icon,17)} ${card.deck.title} · ${levels[card.level]} · ${cardFormat(card)} · ${current+1} / ${list.length}</span>
           <span class="phrase">${escapeHTML(text)}</span>${i?"":javaSnippet(card)}
           <span class="mastery">${level===100?"★ Выучено · ":"Прогресс · "}${level}%</span><span class="turn">${icon("repeat",18)} ${i?"Вернуться к вопросу":"Показать ответ"}</span>
         </span>`).join("")}</button></div>

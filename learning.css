@@ -17,18 +17,7 @@
 .insight i[data-n="2"]{background:#52c876}
 .insight i[data-n="3"]{background:#239852}
 .insight i[data-n="4"]{background:#106337}
-.exam{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;line-height:1.55}
-.exam>*{margin:0}
-.exam .soft{height:auto;white-space:normal;justify-content:start;text-align:left;padding:14px;line-height:1.5}
-.exam summary{cursor:pointer;font-weight:600}
-nav:has([href="#java/interview"]){gap:16px}
-@media(max-width:1100px){
-.bar:has([href="#java/interview"]){flex-wrap:wrap;height:auto;padding-top:10px}
-nav:has([href="#java/interview"]){order:3;width:100%;justify-content:center;height:48px}
-}
 @media(max-width:560px){
-nav:has([href="#java/interview"]){display:grid;grid-template-columns:1fr 1fr;height:78px;gap:0 10px}
-nav:has([href="#java/interview"]) a{justify-content:center}
 .side .pill{white-space:normal}
 .snippet{font-size:13px}
 .insight svg text{font-size:21px}

@@ -50,7 +50,7 @@ nav:has([href="#java/all"]) a[aria-current]{color:#b43b16}
 .session .mastery{background:none;color:inherit}
 .session .turn{background:#ccebb7;color:#183832;padding:12px 17px;border-radius:10px}
 .session .golden .side{background:#ffe398;color:#513206}
-.session .snippet,.exam .snippet{background:#102622;color:#dcf7c5;border:1px solid #43645b;text-align:left}
+.session .snippet{background:#102622;color:#dcf7c5;border:1px solid #43645b;text-align:left}
 .session #yes{background:#22604d;color:white}
 .session #no{background:#ffddc6;color:#81300f;border-color:#efbb9a}
 .session .free-note{margin:12px 0 20px}
@@ -72,4 +72,22 @@ nav:has([href="#java/all"]) a[aria-current]{color:#b43b16}
  .session .side{padding:18px 5%;min-height:315px;gap:17px}
  .session .deck-title h1{font-size:28px}
  .session #topic{max-width:100%}
+}
+[data-band="new"]{--tone:#57636b;--wash:#f6f7f8}
+[data-band="red"]{--tone:#a33040;--wash:#ffebed}
+[data-band="orange"]{--tone:#944109;--wash:#ffefdb}
+[data-band="blue"]{--tone:#2259a3;--wash:#eaf3ff}
+[data-band="green"]{--tone:#116346;--wash:#e0f6e8}
+[data-band="gold"]{--tone:#714611;--wash:#ffe490}
+.tile .question-link[data-band]{padding:12px;margin:6px 0;border:0;border-left:3px solid var(--tone);border-radius:8px;background:var(--wash);align-items:center}
+.tile .question-link:hover{outline:1px solid var(--tone)}
+.tile .tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.tile .tags small{font-size:11px;font-weight:750;color:#50428c;background:#ebe8ff;padding:3px 7px;border-radius:6px;margin:0}
+.tile .tags small+small{background:#ffffffc9;color:#34443f}
+.tile [data-band] b,.session [data-band] .mastery{color:var(--tone);background:var(--wash);padding:4px 7px;border-radius:7px;white-space:nowrap}
+.tile .question-link b{padding:0}
+.session .pill{white-space:normal;flex-wrap:wrap}
+@media(max-width:960px){
+ .bar:has([href="#java/all"]){flex-wrap:wrap;height:auto;padding-top:10px}
+ nav:has([href="#java/all"]){order:3;width:100%;justify-content:space-evenly;height:48px;gap:4px}
 }

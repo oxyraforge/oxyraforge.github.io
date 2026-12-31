@@ -530,33 +530,32 @@ try {
   javaRoute = sessionStorage.getItem("pystep.javaRoute") || javaRoute;
 } catch { /* Navigation still works in memory. */ }
 $("#language").onchange = event => {
-  location.hash = {java: javaRoute, python: pythonRoute, cup: "#cup"}[event.target.value];
+  location.hash = {java: javaRoute, python: pythonRoute}[event.target.value];
 };
 function render() {
-  clearInterval(interviewTimer);
+  if (location.hash.split("/")[0]==="#cup") history.replaceState(null,"","#course");
+  if (location.hash==="#java/interview") history.replaceState(null,"","#java/all");
   terminate();
   const [route, id] = location.hash.slice(1).split("/");
   const l = lessons.find(item => item.id === id);
   const page = l && ["lesson", "task"].includes(route) ? route :
     ["practice", "sandbox"].includes(route) ? route : "course";
-  const cup = route === "cup";
   const java = route === "java";
   if (java) javaRoute = location.hash;
-  else if (!cup) pythonRoute = location.hash || "#course";
+  else pythonRoute = location.hash || "#course";
   try {
     sessionStorage.setItem(java ? "pystep.javaRoute" : "pystep.pythonRoute", java ? javaRoute : pythonRoute);
   } catch { /* Storage may be disabled. */ }
-  $("#language").value = cup ? "cup" : java ? "java" : "python";
-  $(".brand").href = cup ? "#cup" : java ? "#java/daily" : "#course";
-  $("nav").innerHTML = cup ? `<a href="#cup">${icon("layers")}Стакан задач</a><a href="#cup/archive">${icon("check")}Архив</a>` : java ? javaTabs.map(d => `<a href="#java/${d.id}">${icon(d.icon)}${d.title}</a>`).join("") : pythonNav;
-  const tab = cup ? (id==="archive" ? "cup/archive" : "cup") : java ? "java/" + (!id || id === "daily" ? "daily" : ["progress","interview"].includes(id) ? id : "all") : { lesson: "course", task: "practice" }[page] || page;
+  $("#language").value = java ? "java" : "python";
+  $(".brand").href = java ? "#java/daily" : "#course";
+  $("nav").innerHTML = java ? javaTabs.map(d => `<a href="#java/${d.id}">${icon(d.icon)}${d.title}</a>`).join("") : pythonNav;
+  const tab = java ? "java/" + (!id || id === "daily" ? "daily" : id==="progress" ? id : "all") : { lesson: "course", task: "practice" }[page] || page;
   for (const a of document.querySelectorAll("nav a")) {
     if (a.hash === "#" + tab) a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");
   }
   $("#profile").innerHTML = `<span class="avatar">${state.active === 0 ? icon("user") : escapeHTML(Array.from(user.name)[0].toUpperCase())}</span><span>${escapeHTML(user.name)}</span>${icon("down", 16)}`;
-  if (cup) cupView(id);
-  else if (java) javaView(id);
+  if (java) javaView(id);
   else if (page === "practice") practiceView(id);
   else if (page === "sandbox") {
     main.innerHTML = '<div class="sandbox"><h1>Песочница</h1><p class="lead">Экспериментируй с Python. Черновик сохраняется в текущем профиле.</p><div id="editor"></div></div>';
