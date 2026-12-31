@@ -5,8 +5,28 @@ const javaTabs = [
   {id:"all",title:"Все карточки",icon:"layers"},
   {id:"progress",title:"Прогресс",icon:"level"}
 ];
-const topics = ["basics","types","collections","streams","threads","oop","design","spring","core","boot","mvc","data","tx","aop","testing"]
-  .map(id => decks.find(d => d.id === id));
+const chapters = [
+  ["Знакомство с Java","intro basics"],
+  ["Основы языка","types syntax flow arrays"],
+  ["Классы и методы","methods"],
+  ["Объектно-ориентированное программирование","oop models generics patterns functions design"],
+  ["Исключения","exceptions"],
+  ["Коллекции","collections sorting"],
+  ["Ввод и вывод","io files"],
+  ["Строки","regex"],
+  ["Многопоточность","threads locks"],
+  ["Асинхронность","async"],
+  ["Stream API","streams pipeline"],
+  ["Модульность","modules"],
+  ["Стандартная библиотека","math"],
+  ["JAR и зависимости","jar"],
+  ["Рефлексия","reflection"],
+  ["Аннотации","annotations"],
+  ["Нативные интерфейсы","native"],
+  ["Spring","spring core boot mvc data tx aop testing"]
+].map(([title, ids])=>({title, decks:ids.split(" ").map(id=>decks.find(d=>d.id===id))}));
+const topics = chapters.flatMap(group=>group.decks);
+const springDecks = new Set(chapters.at(-1).decks);
 const bank = topics.flatMap(deck => deck.cards.map(([q,a],i) =>
   ({id:deck.id+"-"+i, deck, q, a})));
 const byId = new Map(bank.map(c => [c.id,c]));
@@ -20,21 +40,73 @@ const dateLabel = day => new Date(day+"T12:00:00").toLocaleDateString("ru-RU",{d
 const countDay = day => Object.keys(day?.marks || {}).length;
 const correct = day => Object.values(day.marks).filter(Boolean).length;
 
-function makeDaily(days, today) {
-  const last = {};
-  for (const date of Object.keys(days).filter(k=>k<today).sort()) {
-    Object.assign(last,days[date].marks);
+function mastery(days) {
+  const scores = {};
+  for(const day of Object.values(days)) {
+    for(const [id,yes] of Object.entries(day.marks)) {
+      if(yes) scores[id]=Math.min(100,(scores[id]||0)+10);
+    }
   }
-  // Random keys give sampling without replacement. Reserve half for recent misses.
-  const cards = bank.map(({id})=>({id, key:Math.random() ** (last[id] === true ? 4 : 1)}))
-    .sort((a,b)=>b.key-a.key).map(c=>c.id);
-  const retry = cards.filter(id=>last[id] === false).slice(0,goal/2);
-  const ids = retry.concat(cards.filter(id=>!retry.includes(id))).slice(0,goal);
+  return scores;
+}
+
+function catalog(days) {
+  const scores=mastery(days);
+  const average = cards => Math.floor(cards.reduce((sum,c)=>sum+(scores[c.id]||0),0)*10/cards.length)/10;
+  main.innerHTML = `<section class="study catalog">
+    <div class="deck-title"><h1>Все карточки</h1><a class="soft" href="#java/mix">Листать все ${bank.length} ${icon("arrow")}</a></div>
+    <p class="muted">«Знаю» в карточках дня даёт +10% один раз за день. При 100% карточка становится золотой. Свободная тренировка не меняет прогресс.</p>
+    <input type="search" id="find-card" placeholder="Поиск по темам и вопросам" aria-label="Поиск по темам и вопросам">
+    <div id="catalog-list"></div></section>`;
+  function draw() {
+    const query=$("#find-card").value.toLowerCase().trim();
+    $("#catalog-list").innerHTML=chapters.map(({title,decks},i)=>{
+      const rows=decks.map(deck=>{
+        const cards=bank.filter(c=>c.deck===deck);
+        const links=cards.map((c,j)=>{
+          if(![c.q,title,deck.title].join(" ").toLowerCase().includes(query))return "";
+          const level=scores[c.id]||0;
+          return `<a class="question-link ${level===100?"golden":""}" href="#java/${deck.id}/${j}">
+            <span>${escapeHTML(c.q)}</span><b>${level===100?"★ ":""}${level}%</b></a>`;
+        }).join("");
+        if(!links)return "";
+        const level=average(cards);
+        return `<details class="card subject" ${query?"open":""}>
+          <summary><span>${deck.title}<small>${cards.length} карточек</small></span>
+          <progress value="${level}" max="100" aria-label="Прогресс темы"></progress><b>${level}%</b>${icon("down",16)}</summary>
+          <a class="topic-start" href="#java/${deck.id}">Тренировать тему ${icon("arrow",16)}</a>${links}</details>`;
+      }).join("");
+      if(!rows)return "";
+      const groupCards=bank.filter(c=>decks.includes(c.deck));
+      return `<h2>${i+1}. ${title}<span>${average(groupCards)}%</span></h2>${rows}`;
+    }).join("") || "<p>Вопросов не найдено</p>";
+  }
+  $("#find-card").oninput=draw;
+  draw();
+}
+
+function makeDaily(days, today) {
+  const past=Object.fromEntries(Object.entries(days).filter(([date])=>date<today));
+  const scores=mastery(past);
+  const last={};
+  for(const date of Object.keys(past).sort()) Object.assign(last,past[date].marks);
+  function pick(spring, quota) {
+    // Weighted random permutation within each subject, without replacement.
+    const pool=bank.filter(c=>springDecks.has(c.deck)===spring).map(({id})=>{
+      const level=scores[id]||0;
+      const missed=last[id]===false && level<100;
+      const weight=level===100 ? 0.0001 : missed ? 3 : 1-level/100;
+      return {id,missed,key:Math.log(1-Math.random())/weight};
+    }).sort((a,b)=>b.key-a.key);
+    const retry=pool.filter(c=>c.missed).slice(0,quota/2);
+    return retry.concat(pool.filter(c=>!retry.includes(c))).slice(0,quota).map(c=>c.id);
+  }
+  const ids = [...pick(false,16),...pick(true,4)];
   for(let i=ids.length-1;i>0;i--) {
     const j = Math.floor(Math.random()*(i+1));
     [ids[i],ids[j]]=[ids[j],ids[i]];
   }
-  return {ids,marks:{},position:0};
+  return {ids,marks:{},position:0,ratio:1};
 }
 
 function javaProgress(days) {
@@ -55,7 +127,7 @@ function javaProgress(days) {
       const n=countDay(days[key]);
       return `<div><span>${key.slice(8)}.${key.slice(5,7)}</span><div><i style="height:${n/goal*100}%"></i></div><b>${n}</b></div>`;
     }).join("")}</div>
-    <div class="day-history"><h2>История занятий</h2>
+    <a class="soft" href="#java/all">Прогресс по темам ${icon("arrow")}</a><div class="day-history"><h2>История занятий</h2>
     ${dates.filter(key=>countDay(days[key])).map(key=>{
       const day=days[key], n=countDay(day), yes=correct(day);
       return `<div class="day-record card"><b>${dateLabel(key)}</b><span>${n} / ${goal}</span><span>Знаю · ${yes}</span><span>Не знаю · ${n-yes}</span></div>`;
@@ -68,10 +140,11 @@ function javaView(id) {
   displayedDate = dayKey();
   const daily = id === "daily" || !id;
   const days = user.days ??= {};
+  if(id==="all") return catalog(days);
   if(id==="progress") return javaProgress(days);
   const date = dayKey();
   const deck = topics.find(d=>d.id===id);
-  if(daily && !days[date]) {
+  if(daily && (!days[date] || (!days[date].ratio && !countDay(days[date])))) {
     days[date]=makeDaily(days,date);
     save();
   }
@@ -86,27 +159,28 @@ function javaView(id) {
       if(mark!==undefined)stats.marks[c.id]=mark;
     }
   }
-  let current=stats.position;
+  const target=Number(location.hash.split("/")[2]);
+  let current=!daily && cards[target] ? target : stats.position;
+  if(!cards[current]) current=0;
   let review=false;
   const reviewed=new Set();
-  const options = topics.map((d,i)=>
-    (i===0?'<optgroup label="Основы Java">':i===5?'</optgroup><optgroup label="ООП">':i===7?'</optgroup><optgroup label="Spring">':"")+
-    `<option value="${d.id}" ${d===deck?"selected":""}>${d.title} · ${d.cards.length}</option>`).join("")+"</optgroup>";
+  const options=chapters.map(group=>`<optgroup label="${group.title}">${group.decks.map(d=>`<option value="${d.id}" ${d===deck?"selected":""}>${d.title} · ${d.cards.length}</option>`).join("")}</optgroup>`).join("");
   function show() {
     const n=countDay(stats), yes=correct(stats);
     const missed=cards.filter(c=>stats.marks[c.id]===false);
     const list=review?missed.filter(c=>!reviewed.has(c.id)):cards;
     const complete=daily && n===goal && !review;
     const card=complete?null:list[current];
+    const level=card ? mastery(days)[card.id]||0 : 0;
     main.innerHTML=`<section class="study">
       <div class="deck-title"><h1>${daily?"Карточки дня":"Все карточки"}</h1>
-      ${daily?`<span>${dateLabel(date)}</span>`:`<select id="topic" aria-label="Тема"><option value="all">Все темы · ${bank.length}</option>${options}</select>`}</div>
-      ${daily?`<div class="score">Сегодня ${n} / ${goal}<progress aria-label="Ответов за день" value="${n}" max="${goal}"></progress><span>Знаю · ${yes}</span><span>Не знаю · ${n-yes}</span></div>`:'<p class="free-note">Свободная тренировка · Ответы не влияют на прогресс дня</p>'}
-      ${card?`<div class="flip-zone"><button id="flip" aria-pressed="false">
+      ${daily?`<span>${dateLabel(date)}</span>`:`<select id="topic" aria-label="Тема"><option value="mix">Все темы · ${bank.length}</option>${options}</select>`}</div>
+      ${daily?`<div class="score">Сегодня ${n} / ${goal}<progress aria-label="Ответов за день" value="${n}" max="${goal}"></progress><span>Знаю · ${yes}</span><span>Не знаю · ${n-yes}</span></div>`:'<p class="free-note"><a href="#java/all">← К темам</a> · Свободная тренировка</p>'}
+      ${card?`<div class="flip-zone ${level===100?"golden":""}"><button id="flip" aria-pressed="false">
         ${[card.q,card.a].map((text,i)=>`<span class="side ${i?"reverse":""}" aria-hidden="${!!i}">
           <span class="pill">${icon(card.deck.icon,17)} ${card.deck.title} · ${current+1} / ${list.length}</span>
           <span class="phrase">${escapeHTML(text)}</span>
-          <span class="turn">${icon("repeat",18)} ${i?"Вернуться к вопросу":"Показать ответ"}</span>
+          <span class="mastery">${level===100?"★ Выучено · ":"Прогресс · "}${level}%</span><span class="turn">${icon("repeat",18)} ${i?"Вернуться к вопросу":"Показать ответ"}</span>
         </span>`).join("")}</button></div>
         <div class="grading">
           <button id="prev" aria-label="Предыдущая карточка">${icon("back")}</button>
@@ -118,7 +192,7 @@ function javaView(id) {
       ${complete?'<a class="primary" href="#java/progress">Мой прогресс</a>':""}
       ${(!daily||complete||review)?`<button class="soft" id="review" ${!review&&!missed.length?"disabled":""}>${review?"Назад":"Повторить ошибки ("+missed.length+")"}</button>`:""}
       </div>
-      <p class="muted" role="status">${review?"Повторение без изменения результатов":daily?"Каждый день 20 вопросов. Ошибки будут встречаться чаще.":"Знаю · "+yes+"　Не знаю · "+(n-yes)}</p>
+      <p class="muted" role="status">${review?"Повторение без изменения результатов":daily?"16 по Java · 4 по Spring. «Знаю» даёт +10% к карточке.":"Знаю · "+yes+"　Не знаю · "+(n-yes)}</p>
     </section>`;
     if(!daily) $("#topic").onchange=e=>location.hash="java/"+e.target.value;
     if($("#review")) $("#review").onclick=()=>{
@@ -150,6 +224,7 @@ function javaView(id) {
         free[id] ??= {marks:{},position:0};
         if(value!==undefined)free[topic].marks[i]=value;
         free[id].position=current;
+        if(!location.hash.endsWith(id)) window.history.replaceState(null,"","#java/"+id);
         save();
       }
       if(daily&&!review){
