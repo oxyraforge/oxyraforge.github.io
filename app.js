@@ -89,7 +89,7 @@ function selectUser(index) {
 }
 $("#profile").onclick = () => {
   $("#users").innerHTML = state.users.map((u, i) => `<button type="button" data-user="${i}">${escapeHTML(u.name)}${i === state.active ? icon("check") : ""}</button>`).join("");
-  $("#transfer").hidden = state.active !== 0 || !(user.done.length || user.read.length || Object.keys(user.drafts).length);
+  $("#transfer").hidden = state.active !== 0 || !(user.done.length || user.read.length || Object.keys(user.drafts).length || user.java);
   $("dialog form").reset();
   $("#username").setCustomValidity("");
   dialog.showModal();
@@ -204,7 +204,7 @@ function practiceView(sectionId) {
     <div id="results"></div>`;
   function filter() {
     const query = $(".search input").value.trim().toLowerCase();
-    const module = $("select").value;
+    const module = $(".filters select").value;
     const pending = $("#incomplete").checked;
     $("#results").innerHTML = sections.map(section => {
       const blocks = section.chapters.map((c, i) => {
@@ -521,19 +521,40 @@ function editor(l, isTask) {
   stop.onclick = () => abort("Выполнение остановлено.");
 }
 
+for (const link of document.querySelectorAll("nav a")) link.insertAdjacentHTML("afterbegin", icon(link.dataset.icon));
+const pythonNav = $("nav").innerHTML;
+let pythonRoute = "#course";
+let javaRoute = "#java/basics";
+try {
+  pythonRoute = sessionStorage.getItem("pystep.pythonRoute") || pythonRoute;
+  javaRoute = sessionStorage.getItem("pystep.javaRoute") || javaRoute;
+} catch { /* Navigation still works in memory. */ }
+$("#language").onchange = event => {
+  location.hash = event.target.value === "java" ? javaRoute : pythonRoute;
+};
 function render() {
   terminate();
   const [route, id] = location.hash.slice(1).split("/");
   const l = lessons.find(item => item.id === id);
   const page = l && ["lesson", "task"].includes(route) ? route :
     ["practice", "sandbox"].includes(route) ? route : "course";
-  const tab = { lesson: "course", task: "practice" }[page] || page;
+  const java = route === "java";
+  if (java) javaRoute = location.hash;
+  else pythonRoute = location.hash || "#course";
+  try {
+    sessionStorage.setItem(java ? "pystep.javaRoute" : "pystep.pythonRoute", java ? javaRoute : pythonRoute);
+  } catch { /* Storage may be disabled. */ }
+  $("#language").value = java ? "java" : "python";
+  $(".brand").href = java ? "#java/basics" : "#course";
+  $("nav").innerHTML = java ? decks.map(d => `<a href="#java/${d.id}">${icon(d.icon)}${d.title}</a>`).join("") : pythonNav;
+  const tab = java ? "java/" + (decks.find(d => d.id === id) || decks[0]).id : { lesson: "course", task: "practice" }[page] || page;
   for (const a of document.querySelectorAll("nav a")) {
     if (a.hash === "#" + tab) a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");
   }
   $("#profile").innerHTML = `<span class="avatar">${state.active === 0 ? icon("user") : escapeHTML(Array.from(user.name)[0].toUpperCase())}</span><span>${escapeHTML(user.name)}</span>${icon("down", 16)}`;
-  if (page === "practice") practiceView(id);
+  if (java) javaView(id);
+  else if (page === "practice") practiceView(id);
   else if (page === "sandbox") {
     main.innerHTML = '<div class="sandbox"><h1>Песочница</h1><p class="lead">Экспериментируй с Python. Черновик сохраняется в текущем профиле.</p><div id="editor"></div></div>';
     editor();
@@ -550,6 +571,6 @@ function render() {
   main.focus({preventScroll: true});
   window.scrollTo(0, 0);
 }
-for (const a of document.querySelectorAll("nav a")) a.insertAdjacentHTML("afterbegin", icon(a.dataset.icon));
+// Navigation is rebuilt when switching languages.
 window.addEventListener("hashchange", render);
 render();

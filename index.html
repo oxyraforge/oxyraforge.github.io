@@ -11,7 +11,9 @@
   <script defer src="course.js?v=3"></script>
   <script defer src="advanced.js?v=3"></script>
   <script defer src="console.js?v=3"></script>
-  <script defer src="app.js?v=3"></script>
+  <link rel="stylesheet" href="java.css">
+  <script defer src="java.js"></script>
+  <script defer src="app.js?v=4"></script>
 </head>
 <body>
   <header>
@@ -22,7 +24,10 @@
         <a href="#practice" data-icon="code">Практика</a>
         <a href="#sandbox" data-icon="terminal">Песочница</a>
       </nav>
-      <button id="profile" aria-haspopup="dialog"></button>
+      <div class="account">
+        <select id="language" aria-label="Язык программирования"><option value="python">Python</option><option value="java">Java</option></select>
+        <button id="profile" aria-haspopup="dialog"></button>
+      </div>
     </div>
   </header>
   <p id="warning" class="wrap" role="alert" hidden>Хранилище браузера недоступно или заполнено. Новые изменения могут исчезнуть при перезагрузке.</p>
