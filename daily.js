@@ -74,8 +74,7 @@ function catalog(days) {
       <div><small>JAVA / ${bank.length} КАРТОЧЕК</small>
       <h1>Библиотека тем</h1>
       <a href="#java/mix">Все карточки ${icon("arrow",17)}</a>
-      <a href="#java/output">Что выведет код?</a>
-      <a href="#java/bugs">Найди ошибку</a></div>
+    </div>
       <div class="papers" aria-hidden="true"><i></i><i></i><i> { } <b>JAVA</b></i></div>
     </div>
     <div class="tools">
@@ -90,11 +89,11 @@ function catalog(days) {
     const group=$("#chapter").value;
     const matches=(c,title)=> (!level||level===levels[c.level]) &&
       [c.q,c.code,cardFormat(c),title,c.deck.title].join(" ").toLowerCase().includes(query);
-    function link(c,short=false){
+    function link(c){
       const score=scores[c.id]||0;
-      const label=short?c.q:(c.code||c.q);
-      return `<a class="${short?"shortcut":"question-link"} ${score===100?"golden":""}" data-band="${progressBand(score)}" href="#java/${c.id.replace("-","/")}">
-        ${short?icon(c.q==="Найди ошибку"?"terminal":"code",16):""}<span>${short?"":`<span class="tags"><small>${levels[c.level]}</small><small>${escapeHTML(cardFormat(c))}</small></span>`}${escapeHTML(label)}</span><b>${score===100?"★ ":""}${score}%</b></a>`;
+      const label=c.code||c.q;
+      return `<a class="question-link ${score===100?"golden":""}" data-band="${progressBand(score)}" href="#java/${c.id.replace("-","/")}">
+        <span><span class="tags"><small>${levels[c.level]}</small><small>${escapeHTML(cardFormat(c))}</small></span>${escapeHTML(label)}</span><b>${score===100?"★ ":""}${score}%</b></a>`;
     }
     const rows=groups.map(({title,decks},i)=>{
       if(group!=="" && +group!==i)return "";
@@ -107,7 +106,6 @@ function catalog(days) {
         return `<article class="tile">
           <div class="tile-top"><a href="#java/${deck.id}">${deck.title} ${icon("arrow",17)}</a><b>${score}%</b></div>
           <progress value="${score}" max="100" aria-label="Освоение темы"></progress>
-          <div class="shortcuts">${visible.filter(c=>c.code).map(c=>link(c,true)).join("")}</div>
           <details ${query||level?"open":""}><summary>Карточки · ${visible.length} ${icon("down",16)}</summary>${visible.map(c=>link(c)).join("")}</details>
         </article>`;
       }).join("");

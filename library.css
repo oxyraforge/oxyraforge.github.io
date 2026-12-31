@@ -22,23 +22,18 @@ nav:has([href="#java/all"]) a[aria-current]{color:#b43b16}
 .tools{display:grid;grid-template-columns:2fr 1fr auto;gap:12px;margin:24px 0}
 .tools :is(input,select),.tools #find-card,.session #topic{width:100%;margin:0;min-width:0;background:white;border:1px solid #d5dad1;border-radius:11px;padding:13px 15px;color:var(--ink);font-size:15px}
 .collection{margin:36px 0}
-.collection h2,.tile-top,.tile-top a,.shortcut,.tile summary{display:flex;align-items:center;gap:10px}
+.collection h2,.tile-top,.tile-top a,.tile summary{display:flex;align-items:center;gap:10px}
 .collection h2{font-size:23px;margin-bottom:15px}
 .collection h2 small{color:#aa3815;border:1px solid #e8cbb5;padding:6px;border-radius:7px}
-.collection h2 b,.tile-top b,.shortcut b{margin-left:auto;font:600 14px var(--mono);color:#51615b}
+.collection h2 b,.tile-top b{margin-left:auto;font:600 14px var(--mono);color:#51615b}
 .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
 .tile{padding:21px;background:white;border-radius:17px;border:1px solid var(--border);box-shadow:0 3px #25332b08;min-width:0}
 .tile:only-child{grid-column:1/-1}
 .tile-top a{font-size:19px;font-weight:800;letter-spacing:-.03em}
-.tile progress{width:100%;display:block;height:5px;margin:14px 0 18px}
+.tile progress{width:100%;display:block;height:5px;margin:14px 0 0}
 .tile progress::-webkit-progress-value{background:#218569}
-.shortcuts{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(204px,100%),1fr))}
-.shortcut{background:#e2f2e7;color:#235942;font-size:13px;font-weight:800;padding:12px 9px;border-radius:9px;gap:5px}
-.shortcut:nth-child(2){background:#ffeee1;color:#953715}
-.shortcut:hover{outline:1px solid currentColor}
-.shortcut b{font-size:11px}
 .tile summary{justify-content:space-between;font-size:14px;font-weight:700;color:#56625d}
-.tile details{margin-top:16px}
+.tile details{margin-top:12px}
 .tile .question-link{padding:14px 0;gap:12px;justify-content:space-between;display:flex}
 .tile .golden{background:#ffe490;color:#714611}
 .study .soft,.study .mastery,.study .turn,.study .pill{color:#983817;background:#ffecdd}
