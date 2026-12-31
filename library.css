@@ -1,0 +1,75 @@
+body:has(nav [href="#java/all"]){
+ --ink:#192b29;--violet:#aa3815;--border:#dcdcd2;--muted:#626c65;--soft:#ffeadc;
+ background:#f6f5ee;
+}
+body:has(nav [href="#java/all"]) header{background:#fffef9}
+nav:has([href="#java/all"]) a{color:#51605b}
+nav:has([href="#java/all"]) a[aria-current]{color:#b43b16}
+.bar:has([href="#java/all"]) :is(#language,.avatar){background:#193530;color:white}
+.bar:has([href="#java/all"]) .brand img{filter:hue-rotate(133deg) saturate(1.7)}
+.library{padding-bottom:50px}
+.shelf{display:flex;align-items:center;justify-content:space-between;padding:38px 5%;background:#16332f;color:#fffdf2;border-radius:22px;position:relative;overflow:hidden}
+.shelf small,.collection h2 small,.session .mastery{font:700 13px var(--mono);letter-spacing:.1em}
+.shelf small{color:#c7e9ae}
+.shelf h1{font-size:clamp(34px,5vw,62px);letter-spacing:-.06em;margin:8px 0 22px}
+.shelf a{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:750;border:1px solid #79928a;padding:10px 15px;border-radius:9px;margin:3px 4px 3px 0}
+.shelf a:first-of-type,.shelf a:hover{color:#1b302c;background:#ffc499;border-color:#ffc499}
+.papers{width:265px;position:relative;height:172px;flex-shrink:0;background:radial-gradient(#94ac9755 1px,transparent 1.6px) center/14px 14px}
+.papers i{position:absolute;left:62px;top:3px;width:134px;height:167px;transform:rotate(-25deg) translateX(-37px);background:#f57545;border:2px solid #16332f;border-radius:13px;box-shadow:4px 5px #102420}
+.papers i:nth-child(2){background:#c9ebad;transform:rotate(-6deg)}
+.papers i:last-child{background:#fff8df;color:#193530;transform:rotate(15deg) translateX(40px);font:800 53px/132px var(--mono);letter-spacing:-10px;text-align:center}
+.papers b{display:block;font:800 14px/32px var(--mono);letter-spacing:3px;border-top:1px dashed #9ba496}
+.tools{display:grid;grid-template-columns:2fr 1fr auto;gap:12px;margin:24px 0}
+.tools :is(input,select),.tools #find-card,.session #topic{width:100%;margin:0;min-width:0;background:white;border:1px solid #d5dad1;border-radius:11px;padding:13px 15px;color:var(--ink);font-size:15px}
+.collection{margin:36px 0}
+.collection h2,.tile-top,.tile-top a,.shortcut,.tile summary{display:flex;align-items:center;gap:10px}
+.collection h2{font-size:23px;margin-bottom:15px}
+.collection h2 small{color:#aa3815;border:1px solid #e8cbb5;padding:6px;border-radius:7px}
+.collection h2 b,.tile-top b,.shortcut b{margin-left:auto;font:600 14px var(--mono);color:#51615b}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+.tile{padding:21px;background:white;border-radius:17px;border:1px solid var(--border);box-shadow:0 3px #25332b08;min-width:0}
+.tile:only-child{grid-column:1/-1}
+.tile-top a{font-size:19px;font-weight:800;letter-spacing:-.03em}
+.tile progress{width:100%;display:block;height:5px;margin:14px 0 18px}
+.tile progress::-webkit-progress-value{background:#218569}
+.shortcuts{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(204px,100%),1fr))}
+.shortcut{background:#e2f2e7;color:#235942;font-size:13px;font-weight:800;padding:12px 9px;border-radius:9px;gap:5px}
+.shortcut:nth-child(2){background:#ffeee1;color:#953715}
+.shortcut:hover{outline:1px solid currentColor}
+.shortcut b{font-size:11px}
+.tile summary{justify-content:space-between;font-size:14px;font-weight:700;color:#56625d}
+.tile details{margin-top:16px}
+.tile .question-link{padding:14px 0;gap:12px;justify-content:space-between;display:flex}
+.tile .golden{background:#ffe490;color:#714611}
+.study .soft,.study .mastery,.study .turn,.study .pill{color:#983817;background:#ffecdd}
+.study .soft:hover{background:#ffdfc3}
+.session .deck-title{margin-bottom:20px}
+.session .side{background:#183832;color:#fffdf1;box-shadow:0 5px #f59864,0 10px #d4dfcb,0 22px 40px #19332f14;border-radius:20px;gap:24px;padding:30px 6%;min-height:382px}
+.session .reverse{background:#fffef9;color:#183832;border:1px solid var(--border)}
+.session .pill{background:transparent;color:inherit;border-bottom:1px dashed #91a796;border-radius:0;width:100%;justify-content:center;padding-bottom:18px}
+.session .mastery{background:none;color:inherit}
+.session .turn{background:#ccebb7;color:#183832;padding:12px 17px;border-radius:10px}
+.session .golden .side{background:#ffe398;color:#513206}
+.session .snippet,.exam .snippet{background:#102622;color:#dcf7c5;border:1px solid #43645b;text-align:left}
+.session #yes{background:#22604d;color:white}
+.session #no{background:#ffddc6;color:#81300f;border-color:#efbb9a}
+.session .free-note{margin:12px 0 20px}
+.session #topic{max-width:420px}
+.session .grading{margin-top:34px}
+@media(max-width:950px){
+ .papers{width:200px;transform:scale(.8);transform-origin:left}
+ .tiles{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:760px){
+ .papers{display:none}
+ .shelf{padding:24px 18px}
+ .shelf a{font-size:12px;padding:9px}
+ .tools{grid-template-columns:minmax(0,1fr) auto;gap:7px}
+ .tools #find-card{grid-column:1/-1}
+ .tools select{font-size:13px;padding:12px 8px}
+ .tile{padding:15px}
+ .collection h2{font-size:18px;overflow-wrap:anywhere}
+ .session .side{padding:18px 5%;min-height:315px;gap:17px}
+ .session .deck-title h1{font-size:28px}
+ .session #topic{max-width:100%}
+}

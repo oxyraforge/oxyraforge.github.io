@@ -62,39 +62,56 @@ function mastery(days) {
 function catalog(days) {
   const scores=mastery(days);
   const average = cards => Math.floor(cards.reduce((sum,c)=>sum+(scores[c.id]||0),0)*10/cards.length)/10;
-  main.innerHTML = `<section class="study catalog">
-    <div class="deck-title"><h1>Все карточки</h1><a class="soft" href="#java/mix">Листать все ${bank.length} ${icon("arrow")}</a></div>
-    <p class="muted">В карточках дня «Знаю» даёт +10%, «Не знаю» снимает 10%. Минимум — 0%. При 100% карточка становится золотой. Свободная тренировка не меняет прогресс.</p>
-    <div class="filters"><a class="soft" href="#java/output">Что выведет код?</a><a class="soft" href="#java/bugs">Найди ошибку</a>
-    <select id="difficulty" aria-label="Сложность"><option value="">Все уровни</option>${levels.map(l=>"<option>"+l+"</option>").join("")}</select></div>
-    <input type="search" id="find-card" placeholder="Поиск по темам и вопросам" aria-label="Поиск по темам и вопросам">
+  const groups=chapters.filter(g=>g.title!=="Практика с кодом");
+  main.innerHTML=`<section class="library">
+    <div class="shelf">
+      <div><small>JAVA / ${bank.length} КАРТОЧЕК</small>
+      <h1>Библиотека тем</h1>
+      <a href="#java/mix">Все карточки ${icon("arrow",17)}</a>
+      <a href="#java/output">Что выведет код?</a>
+      <a href="#java/bugs">Найди ошибку</a></div>
+      <div class="papers" aria-hidden="true"><i></i><i></i><i> { } <b>JAVA</b></i></div>
+    </div>
+    <div class="tools">
+      <input type="search" id="find-card" placeholder="Поиск по темам, вопросам и коду" aria-label="Поиск карточек">
+      <select id="chapter" aria-label="Раздел"><option value="">Все разделы</option>${groups.map((g,i)=>`<option value="${i}">${g.title}</option>`).join("")}</select>
+      <select id="difficulty" aria-label="Сложность"><option value="">Все уровни</option>${levels.map(l=>"<option>"+l+"</option>").join("")}</select>
+    </div>
     <div id="catalog-list"></div></section>`;
   function draw() {
     const query=$("#find-card").value.toLowerCase().trim();
-    $("#catalog-list").innerHTML=chapters.map(({title,decks},i)=>{
-      const rows=decks.map(deck=>{
-        const cards=bank.filter(c=>c.deck===deck);
-        const links=cards.map((c,j)=>{
-          if($("#difficulty").value && $("#difficulty").value!==levels[c.level])return "";
-          if(![c.q,c.code,title,deck.title].join(" ").toLowerCase().includes(query))return "";
-          const level=scores[c.id]||0;
-          return `<a class="question-link ${level===100?"golden":""}" href="#java/${deck.id}/${j}">
-            <span><small>${levels[c.level]}</small> ${escapeHTML(c.code?.slice(0,75)||c.q)}</span><b>${level===100?"★ ":""}${level}%</b></a>`;
-        }).join("");
-        if(!links)return "";
-        const level=average(cards);
-        return `<details class="card subject" ${query||$("#difficulty").value?"open":""}>
-          <summary><span>${deck.title}<small>${cards.length} карточек</small></span>
-          <progress value="${level}" max="100" aria-label="Прогресс темы"></progress><b>${level}%</b>${icon("down",16)}</summary>
-          <a class="topic-start" href="#java/${deck.id}">Тренировать тему ${icon("arrow",16)}</a>${links}</details>`;
+    const level=$("#difficulty").value;
+    const group=$("#chapter").value;
+    const matches=(c,title)=> (!level||level===levels[c.level]) &&
+      [c.q,c.code,title,c.deck.title].join(" ").toLowerCase().includes(query);
+    function link(c,short=false){
+      const score=scores[c.id]||0;
+      const label=short?c.q:(c.code||c.q);
+      return `<a class="${short?"shortcut":"question-link"} ${score===100?"golden":""}" href="#java/${c.id.replace("-","/")}">
+        ${short?icon(c.q==="Найди ошибку"?"terminal":"code",16):""}<span>${short?"":"<small>"+levels[c.level]+"</small> "}${escapeHTML(label)}</span><b>${score===100?"★ ":""}${score}%</b></a>`;
+    }
+    const rows=groups.map(({title,decks},i)=>{
+      if(group!=="" && +group!==i)return "";
+      const cards=bank.filter(c=>decks.includes(c.deck));
+      const tiles=decks.map(deck=>{
+        const pool=cards.filter(c=>c.deck===deck);
+        const visible=pool.filter(c=>matches(c,title));
+        if(!visible.length)return "";
+        const score=average(pool);
+        return `<article class="tile">
+          <div class="tile-top"><a href="#java/${deck.id}">${deck.title} ${icon("arrow",17)}</a><b>${score}%</b></div>
+          <progress value="${score}" max="100" aria-label="Освоение темы"></progress>
+          <div class="shortcuts">${visible.filter(c=>c.code).map(c=>link(c,true)).join("")}</div>
+          <details ${query||level?"open":""}><summary>Карточки · ${visible.length} ${icon("down",16)}</summary>${visible.map(c=>link(c)).join("")}</details>
+        </article>`;
       }).join("");
-      if(!rows)return "";
-      const groupCards=bank.filter(c=>decks.includes(c.deck));
-      return `<h2>${i+1}. ${title}<span>${average(groupCards)}%</span></h2>${rows}`;
-    }).join("") || "<p>Вопросов не найдено</p>";
+      if(!tiles)return "";
+      return `<div class="collection"><h2><small>${String(i+1).padStart(2,"0")}</small>${title}<b>${average(cards)}%</b></h2><div class="tiles">${tiles}</div></div>`;
+    }).join("");
+    const extra=group===""?bank.filter(c=>["output","bugs"].includes(c.deck.id)&&matches(c,"Практика с кодом")):[];
+    $("#catalog-list").innerHTML=(rows+(extra.length?`<details class="tile" ${query||level?"open":""}><summary>Дополнительная практика · ${extra.length} ${icon("down",16)}</summary>${extra.map(c=>link(c)).join("")}</details>`:""))||"<p>Карточек по этим условиям нет.</p>";
   }
-  $("#difficulty").onchange=draw;
-  $("#find-card").oninput=draw;
+  $("#chapter").onchange=$("#difficulty").onchange=$("#find-card").oninput=draw;
   draw();
 }
 
@@ -162,6 +179,10 @@ function javaView(id) {
   const free = user.java ??= {};
   const stats = daily ? days[date] : {marks:{},position:free[id]?.position || 0};
   const cards = daily ? stats.ids.map(key=>byId.get(key)) : bank.filter(c=>!deck || c.deck===deck);
+  // Keep the original format decks first for saved positions and direct links.
+  if(!daily && ["output","bugs"].includes(id)) {
+    cards.push(...bank.filter(c=>c.deck!==deck && c.code && c.q===deck.title));
+  }
   if(!daily) {
     for(const c of cards) {
       const [topic,i]=c.id.split("-");
@@ -174,7 +195,7 @@ function javaView(id) {
   if(!cards[current]) current=0;
   let review=false;
   const reviewed=new Set();
-  const options=chapters.map(group=>`<optgroup label="${group.title}">${group.decks.map(d=>`<option value="${d.id}" ${d===deck?"selected":""}>${d.title} · ${d.cards.length}</option>`).join("")}</optgroup>`).join("");
+  const options=chapters.map(group=>`<optgroup label="${group.title}">${group.decks.map(d=>`<option value="${d.id}" ${d===deck?"selected":""}>${d.title} · ${["output","bugs"].includes(d.id)?bank.filter(c=>c.code&&c.q===d.title).length:d.cards.length}</option>`).join("")}</optgroup>`).join("");
   function show() {
     const n=countDay(stats), yes=correct(stats);
     const missed=cards.filter(c=>stats.marks[c.id]===false);
@@ -182,8 +203,8 @@ function javaView(id) {
     const complete=daily && n===goal && !review;
     const card=complete?null:list[current];
     const level=card ? mastery(days)[card.id]||0 : 0;
-    main.innerHTML=`<section class="study">
-      <div class="deck-title"><h1>${daily?"Карточки дня":"Все карточки"}</h1>
+    main.innerHTML=`<section class="study session">
+      <div class="deck-title"><h1>${daily?"Карточки дня":"Тренировка"}</h1>
       ${daily?`<span>${dateLabel(date)}</span>`:`<select id="topic" aria-label="Тема"><option value="mix">Все темы · ${bank.length}</option>${options}</select>`}</div>
       ${daily?`<div class="score">Сегодня ${n} / ${goal}<progress aria-label="Ответов за день" value="${n}" max="${goal}"></progress><span>Знаю · ${yes}</span><span>Не знаю · ${n-yes}</span></div>`:'<p class="free-note"><a href="#java/all">← К темам</a> · Свободная тренировка</p>'}
       ${card?`<div class="flip-zone ${level===100?"golden":""}"><button id="flip" aria-pressed="false">
