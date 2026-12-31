@@ -3,7 +3,8 @@
 const javaTabs = [
   {id:"daily",title:"На сегодня",icon:"clock"},
   {id:"all",title:"Все карточки",icon:"layers"},
-  {id:"progress",title:"Прогресс",icon:"level"}
+  {id:"progress",title:"Прогресс",icon:"level"},
+  {id:"interview",title:"Собеседование",icon:"user"}
 ];
 const chapters = [
   ["Знакомство с Java","intro basics"],
@@ -23,12 +24,19 @@ const chapters = [
   ["Рефлексия","reflection"],
   ["Аннотации","annotations"],
   ["Нативные интерфейсы","native"],
-  ["Spring","spring core boot mvc data tx aop testing"]
+  ["Spring","spring core boot mvc data tx aop testing"],
+  ["Практика с кодом","output bugs"],
+  ...additional.map(d=>[d.title,d.id])
 ].map(([title, ids])=>({title, decks:ids.split(" ").map(id=>decks.find(d=>d.id===id))}));
 const topics = chapters.flatMap(group=>group.decks);
-const springDecks = new Set(chapters.at(-1).decks);
-const bank = topics.flatMap(deck => deck.cards.map(([q,a],i) =>
-  ({id:deck.id+"-"+i, deck, q, a})));
+const springDecks = new Set([...chapters.find(g=>g.title==="Spring").decks,topics.find(d=>d.id==="security")]);
+const levels=["Junior","Middle","Senior"];
+function difficulty(id) {
+  if("locks async native reflection tx aop".split(" ").includes(id))return 2;
+  return Number("threads generics functions design io files regex streams pipeline modules annotations core mvc data testing".split(" ").includes(id));
+}
+const bank = topics.flatMap(deck => deck.cards.map(([q,a,level=difficulty(deck.id),code],i) =>
+  ({id:deck.id+"-"+i, deck, q, a, level, code})));
 const byId = new Map(bank.map(c => [c.id,c]));
 const goal = 20;
 function dayKey(offset = 0) {
@@ -57,6 +65,8 @@ function catalog(days) {
   main.innerHTML = `<section class="study catalog">
     <div class="deck-title"><h1>Все карточки</h1><a class="soft" href="#java/mix">Листать все ${bank.length} ${icon("arrow")}</a></div>
     <p class="muted">В карточках дня «Знаю» даёт +10%, «Не знаю» снимает 10%. Минимум — 0%. При 100% карточка становится золотой. Свободная тренировка не меняет прогресс.</p>
+    <div class="filters"><a class="soft" href="#java/output">Что выведет код?</a><a class="soft" href="#java/bugs">Найди ошибку</a>
+    <select id="difficulty" aria-label="Сложность"><option value="">Все уровни</option>${levels.map(l=>"<option>"+l+"</option>").join("")}</select></div>
     <input type="search" id="find-card" placeholder="Поиск по темам и вопросам" aria-label="Поиск по темам и вопросам">
     <div id="catalog-list"></div></section>`;
   function draw() {
@@ -65,14 +75,15 @@ function catalog(days) {
       const rows=decks.map(deck=>{
         const cards=bank.filter(c=>c.deck===deck);
         const links=cards.map((c,j)=>{
-          if(![c.q,title,deck.title].join(" ").toLowerCase().includes(query))return "";
+          if($("#difficulty").value && $("#difficulty").value!==levels[c.level])return "";
+          if(![c.q,c.code,title,deck.title].join(" ").toLowerCase().includes(query))return "";
           const level=scores[c.id]||0;
           return `<a class="question-link ${level===100?"golden":""}" href="#java/${deck.id}/${j}">
-            <span>${escapeHTML(c.q)}</span><b>${level===100?"★ ":""}${level}%</b></a>`;
+            <span><small>${levels[c.level]}</small> ${escapeHTML(c.code?.slice(0,75)||c.q)}</span><b>${level===100?"★ ":""}${level}%</b></a>`;
         }).join("");
         if(!links)return "";
         const level=average(cards);
-        return `<details class="card subject" ${query?"open":""}>
+        return `<details class="card subject" ${query||$("#difficulty").value?"open":""}>
           <summary><span>${deck.title}<small>${cards.length} карточек</small></span>
           <progress value="${level}" max="100" aria-label="Прогресс темы"></progress><b>${level}%</b>${icon("down",16)}</summary>
           <a class="topic-start" href="#java/${deck.id}">Тренировать тему ${icon("arrow",16)}</a>${links}</details>`;
@@ -82,6 +93,7 @@ function catalog(days) {
       return `<h2>${i+1}. ${title}<span>${average(groupCards)}%</span></h2>${rows}`;
     }).join("") || "<p>Вопросов не найдено</p>";
   }
+  $("#difficulty").onchange=draw;
   $("#find-card").oninput=draw;
   draw();
 }
@@ -93,7 +105,7 @@ function makeDaily(days, today) {
   for(const date of Object.keys(past).sort()) Object.assign(last,past[date].marks);
   function pick(spring, quota) {
     // Weighted random permutation within each subject, without replacement.
-    const pool=bank.filter(c=>springDecks.has(c.deck)===spring).map(({id})=>{
+    const pool=bank.filter(c=>springDecks.has(c.deck)===spring && (spring || !additional.includes(c.deck))).map(({id})=>{
       const level=scores[id]||0;
       const missed=last[id]===false && level<100;
       const weight=level===100 ? 0.0001 : missed ? 3 : 1-level/100;
@@ -123,11 +135,7 @@ function javaProgress(days) {
       <div>Серия дней<strong>${streak}</strong></div>
       <div>Дней с целью<strong>${dates.filter(k=>countDay(days[k])===goal).length}</strong></div>
     </div>
-    <div class="week">${Array.from({length:7},(_,i)=>{
-      const key=dayKey(i-6);
-      const n=countDay(days[key]);
-      return `<div><span>${key.slice(8)}.${key.slice(5,7)}</span><div><i style="height:${n/goal*100}%"></i></div><b>${n}</b></div>`;
-    }).join("")}</div>
+    ${learningStats(days)}
     <a class="soft" href="#java/all">Прогресс по темам ${icon("arrow")}</a><div class="day-history"><h2>История занятий</h2>
     ${dates.filter(key=>countDay(days[key])).map(key=>{
       const day=days[key], n=countDay(day), yes=correct(day);
@@ -141,6 +149,7 @@ function javaView(id) {
   displayedDate = dayKey();
   const daily = id === "daily" || !id;
   const days = user.days ??= {};
+  if(id==="interview")return interviewView();
   if(id==="all") return catalog(days);
   if(id==="progress") return javaProgress(days);
   const date = dayKey();
@@ -179,8 +188,8 @@ function javaView(id) {
       ${daily?`<div class="score">Сегодня ${n} / ${goal}<progress aria-label="Ответов за день" value="${n}" max="${goal}"></progress><span>Знаю · ${yes}</span><span>Не знаю · ${n-yes}</span></div>`:'<p class="free-note"><a href="#java/all">← К темам</a> · Свободная тренировка</p>'}
       ${card?`<div class="flip-zone ${level===100?"golden":""}"><button id="flip" aria-pressed="false">
         ${[card.q,card.a].map((text,i)=>`<span class="side ${i?"reverse":""}" aria-hidden="${!!i}">
-          <span class="pill">${icon(card.deck.icon,17)} ${card.deck.title} · ${current+1} / ${list.length}</span>
-          <span class="phrase">${escapeHTML(text)}</span>
+          <span class="pill">${icon(card.deck.icon,17)} ${card.deck.title} · ${levels[card.level]} · ${current+1} / ${list.length}</span>
+          <span class="phrase">${escapeHTML(text)}</span>${i?"":javaSnippet(card)}
           <span class="mastery">${level===100?"★ Выучено · ":"Прогресс · "}${level}%</span><span class="turn">${icon("repeat",18)} ${i?"Вернуться к вопросу":"Показать ответ"}</span>
         </span>`).join("")}</button></div>
         <div class="grading">

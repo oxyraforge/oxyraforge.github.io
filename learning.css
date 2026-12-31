@@ -1,0 +1,35 @@
+.snippet{display:block;width:100%;min-width:0;white-space:pre-wrap;overflow-wrap:anywhere;text-align:left;background:#232139;color:#eeeaff;font:15px/1.6 Consolas,monospace;padding:16px;border-radius:12px}
+.side,.question-link span{min-width:0;overflow-wrap:anywhere}
+.catalog .filters{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px}
+.catalog select{border:1px solid #dedbea;border-radius:12px;padding:10px;background:white;color:inherit}
+.question-link small{color:#6032bf;margin-right:6px}
+.insight{margin:18px 0;padding:clamp(14px,3vw,28px);overflow-wrap:anywhere}
+.insight progress{width:100%;height:9px}
+.insight svg{width:100%;height:auto}
+.insight h2{font-size:22px;margin:0 0 12px}
+.insight svg text{font:14px sans-serif;fill:#64597e}
+.heat-scroll{overflow:auto}
+.heat{display:grid;grid-template-rows:repeat(7,12px);grid-template-columns:26px repeat(53,1fr);grid-auto-flow:column;gap:3px;min-width:740px;font:11px/12px sans-serif}
+.scale{display:flex;align-items:center;justify-content:end;gap:4px;font-size:12px;margin-bottom:0}
+.scale i{width:12px;height:12px}
+.insight i{border-radius:3px;background:#edf0f4}
+.insight i[data-n="1"]{background:#a2e8ad}
+.insight i[data-n="2"]{background:#52c876}
+.insight i[data-n="3"]{background:#239852}
+.insight i[data-n="4"]{background:#106337}
+.exam{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;line-height:1.55}
+.exam>*{margin:0}
+.exam .soft{height:auto;white-space:normal;justify-content:start;text-align:left;padding:14px;line-height:1.5}
+.exam summary{cursor:pointer;font-weight:600}
+nav:has([href="#java/interview"]){gap:16px}
+@media(max-width:1100px){
+.bar:has([href="#java/interview"]){flex-wrap:wrap;height:auto;padding-top:10px}
+nav:has([href="#java/interview"]){order:3;width:100%;justify-content:center;height:48px}
+}
+@media(max-width:560px){
+nav:has([href="#java/interview"]){display:grid;grid-template-columns:1fr 1fr;height:78px;gap:0 10px}
+nav:has([href="#java/interview"]) a{justify-content:center}
+.side .pill{white-space:normal}
+.snippet{font-size:13px}
+.insight svg text{font-size:21px}
+}

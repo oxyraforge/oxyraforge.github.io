@@ -533,6 +533,7 @@ $("#language").onchange = event => {
   location.hash = {java: javaRoute, python: pythonRoute, cup: "#cup"}[event.target.value];
 };
 function render() {
+  clearInterval(interviewTimer);
   terminate();
   const [route, id] = location.hash.slice(1).split("/");
   const l = lessons.find(item => item.id === id);
@@ -548,7 +549,7 @@ function render() {
   $("#language").value = cup ? "cup" : java ? "java" : "python";
   $(".brand").href = cup ? "#cup" : java ? "#java/daily" : "#course";
   $("nav").innerHTML = cup ? `<a href="#cup">${icon("layers")}Стакан задач</a><a href="#cup/archive">${icon("check")}Архив</a>` : java ? javaTabs.map(d => `<a href="#java/${d.id}">${icon(d.icon)}${d.title}</a>`).join("") : pythonNav;
-  const tab = cup ? (id==="archive" ? "cup/archive" : "cup") : java ? "java/" + (!id || id === "daily" ? "daily" : id === "progress" ? "progress" : "all") : { lesson: "course", task: "practice" }[page] || page;
+  const tab = cup ? (id==="archive" ? "cup/archive" : "cup") : java ? "java/" + (!id || id === "daily" ? "daily" : ["progress","interview"].includes(id) ? id : "all") : { lesson: "course", task: "practice" }[page] || page;
   for (const a of document.querySelectorAll("nav a")) {
     if (a.hash === "#" + tab) a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");
