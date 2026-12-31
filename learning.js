@@ -1,7 +1,7 @@
 "use strict";
 
 function javaSnippet(card) {
-  return card.code ? `<code class="snippet">${escapeHTML(card.code)}</code>` : "";
+  return card.code ? `<code class="snippet">${highlightJava(card.code)}</code>` : "";
 }
 
 function learningStats(days) {
@@ -37,6 +37,7 @@ function learningStats(days) {
       ${xy.map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="4" fill="#703eee"><title>${dateLabel(dayKey(i-29))} · ${series[i]}</title></circle>
       ${i%7===0?`<text x="${x}" y="169" text-anchor="middle">${dayKey(i-29).slice(5).split("-").reverse().join(".")}</text>`:""}`).join("")}
     </svg></article>
+    ${knowledgeRadar(days)}
     <article class="card insight"><h2>Активность за год</h2>
     <div class="heat-scroll" dir="rtl"><div class="heat" dir="ltr">
     ${["Пн","","Ср","","Пт","","Вс"].map(d=>"<span>"+d+"</span>").join("")}${cells}</div></div>

@@ -104,16 +104,27 @@ function catalog(days) {
         if(!visible.length)return "";
         const score=average(pool);
         return `<article class="tile">
-          <div class="tile-top"><a href="#java/${deck.id}">${deck.title} ${icon("arrow",17)}</a><b>${score}%</b></div>
+          <div class="tile-top"><a href="#java/${deck.id}">${topicIcon(deck)} ${deck.title} ${icon("arrow",17)}</a><b>${score}%</b></div>
           <progress value="${score}" max="100" aria-label="Освоение темы"></progress>
           <details ${query||level?"open":""}><summary>Карточки · ${visible.length} ${icon("down",16)}</summary>${visible.map(c=>link(c)).join("")}</details>
         </article>`;
       }).join("");
       if(!tiles)return "";
-      return `<div class="collection"><h2><small>${String(i+1).padStart(2,"0")}</small>${title}<b>${average(cards)}%</b></h2><div class="tiles">${tiles}</div></div>`;
+      return `<details class="collection" data-key="${decks[0].id}" ${query||level||group||!user.collapsed?.[decks[0].id]?"open":""}><summary><h2><small>${String(i+1).padStart(2,"0")}</small>${title}<b>${average(cards)}%</b></h2>${icon("down",18)}</summary><div class="tiles">${tiles}</div></details>`;
     }).join("");
     const extra=group===""?bank.filter(c=>["output","bugs"].includes(c.deck.id)&&matches(c,"Практика с кодом")):[];
     $("#catalog-list").innerHTML=(rows+(extra.length?`<details class="tile" ${query||level?"open":""}><summary>Дополнительная практика · ${extra.length} ${icon("down",16)}</summary>${extra.map(c=>link(c)).join("")}</details>`:""))||"<p>Карточек по этим условиям нет.</p>";
+    for(const section of main.querySelectorAll(".collection")) {
+      const initial=section.open;
+      let previous=initial;
+      section.ontoggle=()=>{
+        if(section.open===previous || !section.isConnected)return;
+        previous=section.open;
+        user.collapsed??={};
+        user.collapsed[section.dataset.key]=!section.open;
+        save();
+      };
+    }
   }
   $("#chapter").onchange=$("#difficulty").onchange=$("#find-card").oninput=draw;
   draw();
@@ -212,7 +223,7 @@ function javaView(id) {
       ${daily?`<div class="score">Сегодня ${n} / ${goal}<progress aria-label="Ответов за день" value="${n}" max="${goal}"></progress><span>Знаю · ${yes}</span><span>Не знаю · ${n-yes}</span></div>`:'<p class="free-note"><a href="#java/all">← К темам</a> · Свободная тренировка</p>'}
       ${card?`<div data-band="${progressBand(level)}" class="flip-zone ${level===100?"golden":""}"><button id="flip" aria-pressed="false">
         ${[card.q,card.a].map((text,i)=>`<span class="side ${i?"reverse":""}" aria-hidden="${!!i}">
-          <span class="pill">${icon(card.deck.icon,17)} ${card.deck.title} · ${levels[card.level]} · ${cardFormat(card)} · ${current+1} / ${list.length}</span>
+          <span class="pill">${topicIcon(card.deck)} ${card.deck.title} · ${levels[card.level]} · ${cardFormat(card)} · ${current+1} / ${list.length}</span>
           <span class="phrase">${escapeHTML(text)}</span>${i?"":javaSnippet(card)}
           <span class="mastery">${level===100?"★ Выучено · ":"Прогресс · "}${level}%</span><span class="turn">${icon("repeat",18)} ${i?"Вернуться к вопросу":"Показать ответ"}</span>
         </span>`).join("")}</button></div>
