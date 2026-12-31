@@ -97,7 +97,7 @@ function startPython(request, receive) {
   window.addEventListener("message", frameError);
   frame.onload = async () => {
     try {
-      const response = await fetch("python-worker.js?v=2", { signal: controller.signal });
+      const response = await fetch("python-worker.js?v=3", { signal: controller.signal });
       if (!response.ok) return fail(launchFailure);
       const [source, files] = await Promise.all([response.text(), loadRuntimeFiles(controller.signal)]);
       if (state === "loading") {

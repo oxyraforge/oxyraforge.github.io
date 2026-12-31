@@ -37,10 +37,29 @@ function icon(name, size = 20) {
   return `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${icons[name]}</svg>`;
 }
 
-const lessons = course.flatMap((chapter, i) => chapter.lessons.map((lesson, j) => ({
-  ...lesson, chapter, number: i + 1, id: `${i+1}.${j+1}`, project: i === course.length - 1
-})));
-const projects = lessons.filter(l => l.project);
+// Keep module numbers stable: progress, drafts and links use the same IDs.
+const sections = [
+  {
+    id: 1, title: "Основы Python", heading: "Python с нуля", level: "Для начинающих",
+    intro: "Изучай Python шаг за шагом, решай задачи и создавай свои первые проекты прямо в браузере.",
+    chapters: course, offset: 0, icon: "book", image: "steps.svg"
+  },
+  {
+    id: 2, title: "Продвинутый Python", heading: "Продвинутый Python", level: "Продвинутый уровень",
+    intro: "Проектируй классы, запускай корутины и управляй задачами в asyncio. Научись проверять код тестами.",
+    chapters: advanced, offset: 12, icon: "layers", image: "advanced.svg"
+  }
+];
+for (const section of sections) {
+  section.lessons = section.chapters.flatMap((chapter, i) => {
+    const number = section.offset + i + 1;
+    return chapter.lessons.map((lesson, j) => ({
+      ...lesson, chapter, number, sectionId: section.id, id: `${number}.${j+1}`,
+      project: chapter === section.chapters.at(-1)
+    }));
+  });
+}
+const lessons = sections.flatMap(s => s.lessons);
 const profileKey = "pystep.profiles.v1";
 function loadProfiles() {
   try {
@@ -111,30 +130,45 @@ function lessonRow(l, mode) {
   </a>`;
 }
 
-function courseView() {
+function sectionLinks(active) {
+  return `<div class="sections" role="navigation" aria-label="Разделы курса">
+    ${sections.map(s => `<a href="#course/${s.id}" ${s === active ? 'aria-current="page"' : ""}>
+      <span class="section-icon">${icon(s.icon, 24)}</span>
+      <span><small>Раздел ${s.id}</small><strong>${s.title}</strong></span>
+      <span class="section-count">${amount(s.lessons, solved)} / ${s.lessons.length}</span>
+    </a>`).join("")}
+  </div>`;
+}
+
+function courseView(section) {
+  const { chapters, lessons, offset } = section;
+  const projects = lessons.filter(l => l.project);
+  const last = user.history?.[section.id] || user.last;
+  const following = sections.find(s => s.id === section.id + 1);
   const next = lessons.find(l => !solved(l));
   const finished = amount(lessons, solved);
   const percent = Math.round(finished / lessons.length * 100);
-  const started = finished || user.read.length || user.last;
-  const resume = lessons.find(l => l.id === user.last && !solved(l)) || next;
+  const started = finished || lessons.some(l => studied(l) || l.id === last);
+  const resume = lessons.find(l => l.id === last && !solved(l)) || next;
   main.innerHTML = `
-    <section class="hero">
+    ${sectionLinks(section)}
+    <section class="hero section-${section.id}">
       <div>
-        <span class="pill">${icon("level", 16)} Для начинающих</span>
-        <h1>Python с нуля</h1>
-        <p>Изучай Python шаг за шагом, решай задачи и создавай свои первые проекты прямо в браузере.</p>
-        <a class="primary" href="${resume ? href(resume) : "#practice"}">${!next ? "Повторить задачи" : started ? "Продолжить обучение" : "Начать обучение"} ${icon("arrow", 21)}</a>
+        <span class="pill">${icon("level", 16)} ${section.level}</span>
+        <h1>${section.heading}</h1>
+        <p>${section.intro}</p>
+        <a class="primary" href="${resume ? href(resume) : following ? `#course/${following.id}` : `#practice/${section.id}`}">${!next ? (following ? "Перейти ко второму разделу" : "Повторить задачи") : started ? "Продолжить обучение" : "Начать обучение"} ${icon("arrow", 21)}</a>
       </div>
-      <img src="steps.svg" alt="" width="470" height="320">
+      <img src="${section.image}" alt="" width="470" height="320">
     </section>
     <div class="dashboard">
       <section>
-        <div class="syllabus"><h2>Программа курса</h2><span>${course.length} модулей <b>·</b> ${lessons.length} уроков</span></div>
-        ${course.map((c, i) => {
+        <div class="syllabus"><h2>Программа раздела</h2><span>${chapters.length} модулей <b>·</b> ${lessons.length} уроков</span></div>
+        ${chapters.map((c, i) => {
           const items = lessons.filter(l => l.chapter === c);
-          return `<details class="module card" id="module-${i+1}" ${(resume || lessons[0]).chapter === c ? "open" : ""}>
+          return `<details class="module card" id="module-${offset+i+1}" ${(resume || lessons[0]).chapter === c ? "open" : ""}>
             <summary>${badge(c)}
-              <span><span class="eyebrow">Модуль ${i+1}</span><strong>${c.name}</strong></span>
+              <span><span class="eyebrow">Модуль ${offset+i+1}</span><strong>${c.name}</strong></span>
               <span class="count">${amount(items, solved)} / ${items.length}</span>${icon("down")}
             </summary>
             <div class="rows">${items.map(l => lessonRow(l, "lesson")).join("")}</div>
@@ -143,22 +177,28 @@ function courseView() {
       </section>
       <aside class="card progress">
         <h2>Мой прогресс ${icon("trophy", 25)}</h2>
-        <div class="meter"><progress value="${finished}" max="${lessons.length}" aria-label="Прогресс курса"></progress><strong>${percent}%</strong></div>
+        <div class="meter"><progress value="${finished}" max="${lessons.length}" aria-label="Прогресс раздела"></progress><strong>${percent}%</strong></div>
         ${[
           ["book", "Изучено тем", amount(lessons, studied), lessons.length],
           ["code", "Решено задач", finished, lessons.length],
           ["flag", "Готово проектов", amount(projects, solved), projects.length]
         ].map(([symbol, text, count, total]) => `<div class="stat">${icon(symbol)}${text}<strong>${count} <span>/ ${total}</span></strong></div>`).join("")}
-        ${!next ? "<p>Курс пройден! Все задачи решены.</p>" : ""}
+        ${!next ? "<p>Раздел пройден! Все задачи решены.</p>" : ""}
       </aside>
     </div>`;
 }
 
-function practiceView() {
-  main.innerHTML = `<h1>Практика</h1><p class="lead">Выбирай любую задачу. В каждом задании есть тесты, подсказка и решение.</p>
+function practiceView(sectionId) {
+  main.innerHTML = `<h1>Практика</h1><p class="lead">В двух разделах ${lessons.length} задач с тестами, подсказками и решениями. Выбирай любую.</p>
     <div class="filters">
       <label class="search">${icon("search")}<input type="search" aria-label="Поиск задач" placeholder="Поиск по задачам"></label>
-      <select aria-label="Модуль"><option value="">Все модули</option>${course.map((c, i) => `<option value="${i+1}">${i+1}. ${c.name}</option>`).join("")}</select>
+      <select aria-label="Раздел или модуль">
+        <option value="">Все разделы</option>
+        ${sections.map(s => `<option value="section-${s.id}" ${String(s.id) === sectionId ? "selected" : ""}>Раздел ${s.id} · ${s.title}</option>`).join("")}
+        ${sections.map(s => `<optgroup label="Раздел ${s.id} · ${s.title}">
+          ${s.chapters.map((c, i) => `<option value="${s.offset+i+1}">${s.offset+i+1}. ${c.name}</option>`).join("")}
+        </optgroup>`).join("")}
+      </select>
       <label><input id="incomplete" type="checkbox"> Только нерешённые</label>
     </div>
     <div id="results"></div>`;
@@ -166,11 +206,16 @@ function practiceView() {
     const query = $(".search input").value.trim().toLowerCase();
     const module = $("select").value;
     const pending = $("#incomplete").checked;
-    $("#results").innerHTML = course.map((c, i) => {
-      const items = lessons.filter(l => l.chapter === c && (!module || l.number === Number(module)) &&
-        (!pending || !solved(l)) && [l.title, l.task, c.name, l.id].join(" ").toLowerCase().includes(query));
-      return items.length ? `<section class="card module"><h2>${badge(c)}${i+1}. ${c.name}</h2>
-        <div class="rows">${items.map(l => lessonRow(l, "task")).join("")}</div></section>` : "";
+    $("#results").innerHTML = sections.map(section => {
+      const blocks = section.chapters.map((c, i) => {
+        const number = section.offset + i + 1;
+        if (module && module !== "section-" + section.id && module !== String(number)) return "";
+        const items = section.lessons.filter(l => l.chapter === c && (!pending || !solved(l)) &&
+          [l.title, l.task, c.name, l.id, l.body].join(" ").toLowerCase().includes(query));
+        return items.length ? `<section class="card module"><h2>${badge(c)}${number}. ${c.name}</h2>
+          <div class="rows">${items.map(l => lessonRow(l, "task")).join("")}</div></section>` : "";
+      }).join("");
+      return blocks ? `<h2 class="practice-section">Раздел ${section.id} · ${section.title}</h2>${blocks}` : "";
     }).join("") || "<p>Задач не найдено. Попробуй изменить фильтры.</p>";
   }
   $(".filters").oninput = filter;
@@ -193,6 +238,7 @@ function task(l) {
   const [input, expected] = l.tests[0];
   return `<div class="assignment">
     <p>${rich(l.task)}</p>
+    ${l.sectionId === 2 ? '<p class="muted">Замени многоточия в редакторе своим кодом.</p>' : ""}
     ${input ? "<h3>Пример ввода</h3>" + snippet(input) : ""}
     <h3>Ожидаемый вывод</h3>${snippet(expected)}
     <details><summary>${icon("bulb")} Подсказка ${icon("down")}</summary><p>${rich(l.hint)}</p></details>
@@ -206,12 +252,15 @@ function markRead(l) {
 }
 
 function lessonView(l, isTask) {
+  user.history ??= { 1: user.last };
   user.last = l.id;
+  user.section = l.sectionId;
+  user.history[l.sectionId] = l.id;
   save();
   const index = lessons.indexOf(l);
   const next = lessons[index + 1];
   main.innerHTML = `
-    <div class="crumb"><a href="#course" id="toc">${icon("back", 18)} Курс</a> / <span>Модуль ${l.number} · ${l.chapter.name}</span></div>
+    <div class="crumb"><a href="#course/${l.sectionId}" id="toc">${icon("back", 18)} Раздел ${l.sectionId}</a> / <span>Модуль ${l.number} · ${l.chapter.name}</span></div>
     <div class="lesson-heading"><h1>${l.id} ${escapeHTML(l.title)}</h1>
       <span class="complete" ${solved(l) ? "" : "hidden"}>${icon("check")} Решено</span>
     </div>
@@ -227,7 +276,7 @@ function lessonView(l, isTask) {
     </div>
     <div class="pagination">
       ${index ? `<a href="${href(lessons[index - 1])}">${icon("back")}Предыдущий урок</a>` : ""}
-      <a href="${next ? href(next) : "#course"}">${next ? "Следующий урок" : "К программе"} ${icon("arrow")}</a>
+      <a href="${next ? href(next) : `#course/${l.sectionId}`}">${!next ? "К программе" : next.sectionId === l.sectionId ? "Следующий урок" : "Начать раздел 2"} ${icon("arrow")}</a>
     </div>`;
   if (!isTask) {
     $("#read").onclick = $(".tabs a:last-child").onclick = () => markRead(l);
@@ -484,11 +533,18 @@ function render() {
     else a.removeAttribute("aria-current");
   }
   $("#profile").innerHTML = `<span class="avatar">${state.active === 0 ? icon("user") : escapeHTML(Array.from(user.name)[0].toUpperCase())}</span><span>${escapeHTML(user.name)}</span>${icon("down", 16)}`;
-  if (page === "practice") practiceView();
+  if (page === "practice") practiceView(id);
   else if (page === "sandbox") {
     main.innerHTML = '<div class="sandbox"><h1>Песочница</h1><p class="lead">Экспериментируй с Python. Черновик сохраняется в текущем профиле.</p><div id="editor"></div></div>';
     editor();
-  } else if (page === "course") courseView();
+  } else if (page === "course") {
+    const section = sections.find(s => s.id === Number(id || user.section)) || sections[0];
+    if (user.section !== section.id) {
+      user.section = section.id;
+      save();
+    }
+    courseView(section);
+  }
   else lessonView(l, page === "task");
   document.title = $("main h1").textContent + " — PyStep";
   main.focus({preventScroll: true});

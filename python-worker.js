@@ -2,8 +2,8 @@
 
 // One worker per run. Only the private port is connected to the editor.
 const runner = String.raw`
-import codecs, io, os, sys, tempfile, traceback
-from contextlib import redirect_stdout, redirect_stderr
+import ast, codecs, io, os, sys, tempfile, traceback
+from contextlib import contextmanager, redirect_stdout, redirect_stderr
 from pyodide.ffi import run_sync
 
 class TerminalInput(io.RawIOBase):
@@ -41,7 +41,9 @@ class TerminalOutput(io.RawIOBase):
         self.write_chunk(self.stream, self.decoder.decode(data))
         return len(data)
 
-def execute(source, given, request_line, send, grading):
+@contextmanager
+def execution(given, request_line, send, grading):
+    result = []
     previous_input = sys.stdin
     previous_dir = os.getcwd()
     output = io.StringIO()
@@ -62,7 +64,6 @@ def execute(source, given, request_line, send, grading):
         return io.TextIOWrapper(raw, encoding="utf-8", write_through=True)
 
     error = ""
-    space = {"__name__": "__main__"}
     with tempfile.TemporaryDirectory() as folder:
         try:
             os.chdir(folder)
@@ -72,7 +73,7 @@ def execute(source, given, request_line, send, grading):
             else:
                 sys.stdin = io.StringIO(given + ("\n" if given else ""))
             with redirect_stdout(writer("stdout")), redirect_stderr(writer("stderr")):
-                exec(compile(source, "main.py", "exec"), space)
+                yield result
         except SystemExit as exc:
             if exc.code:
                 error = str(exc)
@@ -85,7 +86,26 @@ def execute(source, given, request_line, send, grading):
         finally:
             sys.stdin = previous_input
             os.chdir(previous_dir)
-    return output.getvalue(), error
+    result.extend((output.getvalue(), error))
+
+def run_source(source):
+    # Compile a script, allowing notebook-style await on Pyodide's running event loop.
+    code = compile(source, "main.py", "exec", flags=ast.PyCF_ALLOW_TOP_LEVEL_AWAIT)
+    return eval(code, {"__name__": "__main__"})
+
+def interactive(source, request_line, send):
+    with execution(None, request_line, send, False) as result:
+        pending = run_source(source)
+        if pending is not None:
+            run_sync(pending)
+    return result
+
+async def batch(source, given, send, grading):
+    with execution(given, None, send, grading) as result:
+        pending = run_source(source)
+        if pending is not None:
+            await pending
+    return result
 `;
 
 async function initialize(base, files) {
@@ -106,7 +126,7 @@ async function initialize(base, files) {
   try {
     const py = await loadPyodide({ indexURL: base, jsglobals: Object.create(null) });
     py.runPython(runner);
-    return py.globals.get("execute");
+    return { interactive: py.globals.get("interactive"), batch: py.globals.get("batch") };
   } finally {
     self.fetch = nativeFetch;
   }
@@ -132,10 +152,9 @@ self.onmessage = async ({ data: { code, inputs, grading, base, files }, ports: [
     post({ status: "running" });
     const results = [];
     for (const given of inputs) {
-      // Pyodide maps JS undefined to Python None. Empty strings are real data.
       const pair = given === null
-        ? await execute.callPromising(code, undefined, requestLine, send, false)
-        : execute(code, given, undefined, send, grading);
+        ? await execute.interactive.callPromising(code, requestLine, send)
+        : await execute.batch(code, given, send, grading);
       try {
         results.push(pair.toJs());
       } finally {

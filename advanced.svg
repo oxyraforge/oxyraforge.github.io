@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 470 320">
+  <defs>
+    <g id="layer" stroke="#291d55" stroke-width="2.6" stroke-linejoin="round">
+      <path fill="currentColor" d="M92 0l132 -63 134 63-134 64Z"/>
+      <path fill="#8155ed" d="M92 0v18l132 65V64Z"/>
+      <path fill="#5234af" d="M224 64v19l134 -65V0Z"/>
+    </g>
+    <path id="shine" d="M0 -19Q2 -2 15 0Q2 2 0 19Q-2 2 -15 0Q-2 -2 0 -19" stroke="#2b2050" stroke-width="2" fill="#fff"/>
+  </defs>
+  <path d="M103 244l135-55 156 49-143 69Z" fill="#b8c5fa"/>
+  <use href="#layer" y="205" color="#9b7aff"/>
+  <use href="#layer" y="156" color="#b49cff"/>
+  <use href="#layer" y="107" color="#d4c2ff"/>
+  <g stroke="#281955" stroke-width="3" stroke-linejoin="round">
+    <path fill="#f3a322" d="M226 15h49l-36 50h32l-75 81-10-5 27-54h-36Z"/>
+    <path fill="#ffdd4d" d="M226 15h49l-36 50h32l-85 76 24-54h-40Z"/>
+  </g>
+  <path d="M91 83C23 103 20 154 67 161S109 121 77 142S66 253 146 275M349 248C424 236 433 137 378 114" fill="none" stroke="#493480" stroke-width="3" stroke-dasharray="7 7"/>
+  <use href="#shine" x="125" y="47"/><use href="#shine" x="388" y="67"/><use href="#shine" x="325" y="283"/>
+  <g fill="#8554ff" stroke="#291d55" stroke-width="2"><circle cx="326" cy="39" r="6"/><circle cx="425" cy="141" r="8"/><circle cx="69" cy="243" r="5"/></g>
+</svg>
