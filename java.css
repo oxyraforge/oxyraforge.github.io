@@ -35,3 +35,31 @@
 .grading button{font-size:14px;padding:8px;gap:4px;height:48px}
 }
 @media(prefers-reduced-motion:reduce){#flip{transition:none}}
+#topic {max-width:100%;font-size:15px}
+.free-note {color:var(--muted);font-size:14px;margin:18px 0}
+.after-card {display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:22px}
+.after-card:empty {display:none}
+.congrats p {margin-top:12px;font-size:16px}
+.summary,.day-record,.week {display:grid;align-items:center;gap:10px;padding:20px;margin-top:20px}
+.summary {grid-template-columns:repeat(3,1fr);color:var(--muted)}
+.summary strong {display:block;font-size:26px;color:var(--violet)}
+.week {grid-template-columns:repeat(7,1fr);border-radius:18px;background:var(--soft);font-size:13px}
+.week div div {height:95px;display:flex;align-items:end;justify-content:center}
+.week i {background:var(--violet);width:22px;border-radius:6px;min-height:3px}
+.day-history {margin-top:32px;text-align:left}
+.day-history h2 {margin-bottom:20px}
+.day-record {grid-template-columns:2fr 1fr 1fr 1.3fr;font-size:14px;margin-top:10px}
+.day-record span:last-child {color:#a72944}
+.day-record span:nth-child(3){color:#086b50}
+@media(max-width:600px){
+  .study .score {flex-wrap:wrap;justify-content:space-between}
+  .study .score progress {order:4;flex-basis:100%}
+  .side .pill {font-size:11px}
+  .summary,.week {padding:14px 6px;font-size:12px;gap:4px}
+  .summary strong {font-size:20px}
+  .day-record {grid-template-columns:1.5fr 1fr;padding:12px}
+  .day-record span:nth-child(even) {text-align:right}
+  #topic {width:100%}
+  .bar nav a {gap:3px;font-size:12px}
+}
+@media(max-width:380px){.bar nav a svg{display:none}}

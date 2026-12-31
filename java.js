@@ -35,7 +35,7 @@ const decks = [
     ["Чем private отличается от protected?", "private ограничивает доступ пределами охватывающего класса верхнего уровня. protected также разрешает доступ в пакете и наследникам из других пакетов с ограничениями на объект доступа."],
     ["Что такое record?", "Компактное объявление класса данных. Для record Point(int x, int y) компилятор создаёт, в частности, методы x(), y(), equals(), hashCode() и toString(). Изменяемые компоненты не становятся неизменяемыми автоматически."]
   ]},
-  { id: "spring", title: "Spring", icon: "layers", cards: [
+  { id: "spring", title: "Spring · Введение", icon: "layers", cards: [
     ["Что такое Spring Framework?", "Фреймворк для Java-приложений. В основе — контейнер, который создаёт компоненты, связывает их зависимости и управляет жизненным циклом."],
     ["Что такое Spring Bean?", "Объект, которым управляет контейнер Spring. Его можно зарегистрировать через метод @Bean или обнаружить при сканировании компонентов."],
     ["Что означает IoC?", "Инверсия управления. Создание и связывание компонентов передаётся контейнеру. Например, сервис получает репозиторий от Spring вместо самостоятельного создания."],
@@ -53,65 +53,3 @@ const decks = [
     ["Для чего нужны профили Spring?", "Профили позволяют включать разные компоненты и настройки для разных окружений. Например, бин с @Profile(\"dev\") регистрируется при активном профиле dev."]
   ]}
 ];
-
-function javaView(id) {
-  const deck = decks.find(d => d.id === id) || decks[0];
-  const history = user.java ??= {};
-  const stats = history[deck.id] ??= { marks: {}, position: 0 };
-  const all = deck.cards.map((_, i) => i);
-  let current = stats.position;
-  let review = false;
-  function show() {
-    const known = all.filter(i => stats.marks[i] === true);
-    const missed = all.filter(i => stats.marks[i] === false);
-    const list = review ? missed : all;
-    if (!list.includes(current)) current = list[0];
-    const index = list.indexOf(current);
-    const card = deck.cards[current];
-    const mark = stats.marks[current];
-    main.innerHTML = `<section class="study">
-      <div class="deck-title"><h1>Java · ${deck.title}</h1>
-      <button class="soft" id="review" ${!review && !missed.length ? "disabled" : ""}>${icon("repeat",17)} ${review ? "Все карточки" : "Повторить ("+missed.length+")"}</button></div>
-      <div class="score">Знаю ${known.length} <progress aria-label="Знаю" value="${known.length}" max="${all.length}"></progress> Не знаю ${missed.length}</div>
-      ${card ? `<div class="flip-zone"><button id="flip" aria-pressed="false">
-        ${card.map((text,i)=>`<span class="side ${i ? "reverse" : ""}" aria-hidden="${!!i}">
-          <span class="pill">${icon(deck.icon,17)} ${i ? "Ответ" : "Вопрос"} · ${index+1} из ${list.length}</span>
-          <span class="phrase">${escapeHTML(text)}</span>
-          <span class="turn">${icon("repeat",18)} ${i ? "Вернуться к вопросу" : "Показать ответ"}</span>
-        </span>`).join("")}</button></div>
-        <div class="grading">
-          <button id="prev" aria-label="Предыдущая карточка">${icon("back")}</button>
-          <button id="no" aria-pressed="${mark === false}">Не знаю</button>
-          <button id="yes" aria-pressed="${mark === true}">${icon("check",18)} Знаю</button>
-          <button id="next" aria-label="Следующая карточка">${icon("arrow")}</button>
-        </div>` : '<div class="card congrats">Все карточки для повторения разобраны!</div>'}
-      <p class="muted" role="status">${known.length === all.length ? "Все карточки темы изучены!" : review ? "Повторение · Осталось " + missed.length : "Без оценки " + (all.length-known.length-missed.length) + " из " + all.length}</p>
-    </section>`;
-    $("#review").onclick = () => {
-      review = !review;
-      current = review ? missed[0] : stats.position;
-      show();
-    };
-    if (!card) return;
-    const flip = $("#flip");
-    flip.onclick = () => {
-      const back = flip.classList.toggle("turned");
-      flip.setAttribute("aria-pressed", back);
-      flip.children[0].setAttribute("aria-hidden", back);
-      flip.children[1].setAttribute("aria-hidden", !back);
-    };
-    function move(step, value) {
-      if (value !== undefined) stats.marks[current] = value;
-      current = list[(index + step + list.length) % list.length];
-      if (!review) stats.position = current;
-      save();
-      show();
-      ($("#flip") || $("#review")).focus({preventScroll:true});
-    }
-    $("#prev").onclick = () => move(-1);
-    $("#next").onclick = () => move(1);
-    $("#yes").onclick = () => move(1, true);
-    $("#no").onclick = () => move(1, false);
-  }
-  show();
-}

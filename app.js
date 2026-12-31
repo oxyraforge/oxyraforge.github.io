@@ -524,7 +524,7 @@ function editor(l, isTask) {
 for (const link of document.querySelectorAll("nav a")) link.insertAdjacentHTML("afterbegin", icon(link.dataset.icon));
 const pythonNav = $("nav").innerHTML;
 let pythonRoute = "#course";
-let javaRoute = "#java/basics";
+let javaRoute = "#java/daily";
 try {
   pythonRoute = sessionStorage.getItem("pystep.pythonRoute") || pythonRoute;
   javaRoute = sessionStorage.getItem("pystep.javaRoute") || javaRoute;
@@ -545,9 +545,9 @@ function render() {
     sessionStorage.setItem(java ? "pystep.javaRoute" : "pystep.pythonRoute", java ? javaRoute : pythonRoute);
   } catch { /* Storage may be disabled. */ }
   $("#language").value = java ? "java" : "python";
-  $(".brand").href = java ? "#java/basics" : "#course";
-  $("nav").innerHTML = java ? decks.map(d => `<a href="#java/${d.id}">${icon(d.icon)}${d.title}</a>`).join("") : pythonNav;
-  const tab = java ? "java/" + (decks.find(d => d.id === id) || decks[0]).id : { lesson: "course", task: "practice" }[page] || page;
+  $(".brand").href = java ? "#java/daily" : "#course";
+  $("nav").innerHTML = java ? javaTabs.map(d => `<a href="#java/${d.id}">${icon(d.icon)}${d.title}</a>`).join("") : pythonNav;
+  const tab = java ? "java/" + (!id || id === "daily" ? "daily" : id === "progress" ? "progress" : "all") : { lesson: "course", task: "practice" }[page] || page;
   for (const a of document.querySelectorAll("nav a")) {
     if (a.hash === "#" + tab) a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");
