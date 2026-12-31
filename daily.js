@@ -42,9 +42,10 @@ const correct = day => Object.values(day.marks).filter(Boolean).length;
 
 function mastery(days) {
   const scores = {};
-  for(const day of Object.values(days)) {
+  for(const date of Object.keys(days).sort()) {
+    const day = days[date];
     for(const [id,yes] of Object.entries(day.marks)) {
-      if(yes) scores[id]=Math.min(100,(scores[id]||0)+10);
+      scores[id]=Math.max(0, Math.min(100, (scores[id]||0) + (yes ? 10 : -10)));
     }
   }
   return scores;
@@ -55,7 +56,7 @@ function catalog(days) {
   const average = cards => Math.floor(cards.reduce((sum,c)=>sum+(scores[c.id]||0),0)*10/cards.length)/10;
   main.innerHTML = `<section class="study catalog">
     <div class="deck-title"><h1>Все карточки</h1><a class="soft" href="#java/mix">Листать все ${bank.length} ${icon("arrow")}</a></div>
-    <p class="muted">«Знаю» в карточках дня даёт +10% один раз за день. При 100% карточка становится золотой. Свободная тренировка не меняет прогресс.</p>
+    <p class="muted">В карточках дня «Знаю» даёт +10%, «Не знаю» снимает 10%. Минимум — 0%. При 100% карточка становится золотой. Свободная тренировка не меняет прогресс.</p>
     <input type="search" id="find-card" placeholder="Поиск по темам и вопросам" aria-label="Поиск по темам и вопросам">
     <div id="catalog-list"></div></section>`;
   function draw() {
@@ -192,7 +193,7 @@ function javaView(id) {
       ${complete?'<a class="primary" href="#java/progress">Мой прогресс</a>':""}
       ${(!daily||complete||review)?`<button class="soft" id="review" ${!review&&!missed.length?"disabled":""}>${review?"Назад":"Повторить ошибки ("+missed.length+")"}</button>`:""}
       </div>
-      <p class="muted" role="status">${review?"Повторение без изменения результатов":daily?"16 по Java · 4 по Spring. «Знаю» даёт +10% к карточке.":"Знаю · "+yes+"　Не знаю · "+(n-yes)}</p>
+      <p class="muted" role="status">${review?"Повторение без изменения результатов":daily?"16 по Java · 4 по Spring. «Знаю» +10%, «Не знаю» −10%.":"Знаю · "+yes+"　Не знаю · "+(n-yes)}</p>
     </section>`;
     if(!daily) $("#topic").onchange=e=>location.hash="java/"+e.target.value;
     if($("#review")) $("#review").onclick=()=>{
