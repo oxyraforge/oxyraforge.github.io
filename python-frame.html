@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<!-- The opaque sandbox owns a single worker. Its blob inherits these restrictions. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; worker-src blob:">
+<title>PyStep Python</title>
+<script>
+  let worker;
+  window.addEventListener("message", event => {
+    // Accept a bootstrap only from our own site and only in an opaque sandbox.
+    if (event.source !== parent || parent === window ||
+        event.origin !== location.origin || self.origin !== "null") return;
+    if (event.data === "stop") {
+      worker?.terminate();
+      return;
+    }
+    const [port] = event.ports;
+    if (worker || !port) return;
+    const { source, request, base, files } = event.data;
+    const scripts = [files["pyodide.js"], "\n", files["pyodide.asm.js"], "\n", source];
+    const url = URL.createObjectURL(new Blob(scripts, { type: "text/javascript" }));
+    try {
+      worker = new Worker(url);
+      worker.onerror = () => parent.postMessage("worker-error", event.origin);
+      worker.postMessage({ ...request, files, base }, [port]);
+    } catch (error) {
+      port.postMessage({ status: "failed", error: error.message });
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  });
+</script>
+</html>

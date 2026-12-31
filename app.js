@@ -71,7 +71,7 @@ function selectUser(index) {
 $("#profile").onclick = () => {
   $("#users").innerHTML = state.users.map((u, i) => `<button type="button" data-user="${i}">${escapeHTML(u.name)}${i === state.active ? icon("check") : ""}</button>`).join("");
   $("#transfer").hidden = state.active !== 0 || !(user.done.length || user.read.length || Object.keys(user.drafts).length);
-  $("form").reset();
+  $("dialog form").reset();
   $("#username").setCustomValidity("");
   dialog.showModal();
 };
@@ -81,7 +81,7 @@ $("#users").onclick = event => {
 };
 $("#close").onclick = () => dialog.close();
 $("#username").oninput = event => event.target.setCustomValidity("");
-$("form").onsubmit = event => {
+$("dialog form").onsubmit = event => {
   event.preventDefault();
   const field = $("#username");
   const name = field.value.trim();
@@ -197,7 +197,7 @@ function task(l) {
     <h3>Ожидаемый вывод</h3>${snippet(expected)}
     <details><summary>${icon("bulb")} Подсказка ${icon("down")}</summary><p>${rich(l.hint)}</p></details>
     <details><summary>${icon("code")} Показать решение ${icon("down")}</summary>${snippet(l.answer)}</details>
-    <p class="muted">«Запустить» использует твой ввод. «Проверить» сравнивает вывод с ответами для ${l.tests.length === 1 ? "одного примера" : "нескольких примеров"}.</p>
+    <p class="muted">При запуске отвечай в консоли или включи предварительный ввод. «Проверить» сравнивает вывод с ответами для ${l.tests.length === 1 ? "одного примера" : "нескольких примеров"}.</p>
   </div>`;
 }
 function markRead(l) {
@@ -235,15 +235,13 @@ function lessonView(l, isTask) {
   editor(l, isTask);
 }
 
-let worker;
-let busy = false;
-let timer;
+let execution;
 function terminate() {
-  clearTimeout(timer);
-  worker?.terminate();
-  worker = null;
-  busy = false;
+  execution?.close();
+  execution = null;
 }
+window.addEventListener("pagehide", terminate);
+window.addEventListener("pageshow", event => { if (event.persisted) render(); });
 
 function editor(l, isTask) {
   const example = l && !isTask;
@@ -259,23 +257,52 @@ function editor(l, isTask) {
         <textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="Код Python" placeholder="# Напиши свой код здесь"></textarea>
       </div>
       <div class="tools">
-        <label for="stdin">Ввод <span>по строке на каждый input()</span></label>
-        <textarea id="stdin" rows="2" placeholder="Данные для программы" spellcheck="false"></textarea>
+        <div class="input-mode">
+          <label><input id="batch" type="checkbox"> Ввести данные заранее</label>
+          <div id="preset" hidden>
+            <label for="stdin">Ввод <span>по строке на каждый input()</span></label>
+            <textarea id="stdin" rows="2" placeholder="Данные для программы" spellcheck="false"></textarea>
+          </div>
+          <small id="compat" hidden>Для интерактивного ввода нужен браузер с поддержкой WebAssembly JSPI. В этом браузере доступен предварительный ввод.</small>
+        </div>
         <div class="actions">
           <button id="run" class="${isTask ? "soft" : "primary"}" title="Ctrl + Enter">${icon("play", 18)} Запустить</button>
           ${isTask ? `<button class="primary" id="check">${icon("check", 19)} Проверить</button>` : ""}
           ${example ? `<a id="open-task" href="${href(l, "task")}">К заданию ${icon("arrow", 18)}</a>` : ""}
           <button id="stop" hidden>Остановить</button>
         </div>
-        <h3>Консоль</h3>
-        <pre id="stdout" role="status">Здесь появится результат</pre>
-        <small>Python загружается при первом запуске. Выполняй только понятный тебе код.</small>
+        <div class="console-title"><h3>Консоль</h3><span id="run-state" role="status"></span></div>
+        <div id="terminal">
+          <pre id="stdout" role="log" aria-label="Вывод программы">Здесь появится результат</pre>
+          <form id="console-input" hidden autocomplete="off">
+            <span aria-hidden="true">›</span>
+            <input id="answer" aria-label="Ввод в консоли" placeholder="Введи ответ" spellcheck="false" autocapitalize="off" maxlength="4096" enterkeyhint="send">
+            <button type="submit" class="primary" title="Отправить ответ (Enter)" aria-label="Отправить ответ">Enter ↵</button>
+            <button type="button" id="eof" title="Завершить ввод (Ctrl+D)" aria-label="Конец ввода">EOF</button>
+          </form>
+        </div>
+        <small>Python загружается при первом запуске. При запросе данных введи ответ и нажми Enter. Кнопка EOF завершает поток ввода.</small>
       </div>
     </section>`;
   if (example) $("#open-task").onclick = () => markRead(l);
   const code = $("#code");
   const input = $("#stdin");
   const out = $("#stdout");
+  const batch = $("#batch");
+  const promptForm = $("#console-input");
+  const answer = $("#answer");
+  const stateLabel = $("#run-state");
+  const interactive = typeof WebAssembly.Suspending === "function" && typeof WebAssembly.promising === "function";
+  let scrollPending = false;
+  batch.checked = !interactive || Boolean(draft?.batch);
+  batch.disabled = !interactive;
+  $("#compat").hidden = interactive;
+  if (!interactive) $(".tools > small").textContent = "Python загружается при первом запуске.";
+  $("#preset").hidden = !batch.checked;
+  batch.onchange = () => {
+    $("#preset").hidden = !batch.checked;
+    update();
+  };
   const lines = $("#numbers");
   const run = $("#run");
   const check = $("#check");
@@ -290,7 +317,7 @@ function editor(l, isTask) {
   code.onscroll = () => { lines.scrollTop = code.scrollTop; };
   function update() {
     numberLines();
-    user.drafts[key] = { code: code.value, input: input.value };
+    user.drafts[key] = { code: code.value, input: input.value, batch: batch.checked };
     save();
   }
   code.oninput = input.oninput = update;
@@ -315,25 +342,73 @@ function editor(l, isTask) {
     code.value = initial;
     input.value = initialInput;
     update();
+    activity();
     display("Здесь появится результат");
   };
 
   function display(text, kind = "") {
     out.textContent = text;
     out.className = kind;
+    out.scrollTop = 0;
+  }
+  function append(text, stream) {
+    if (!text) return;
+    let last = out.lastElementChild;
+    if (!last || last.className !== stream) {
+      last = document.createElement("span");
+      last.className = stream;
+      out.append(last);
+    }
+    if (last.lastChild) last.lastChild.appendData(text);
+    else last.textContent = text;
+    if (!scrollPending) {
+      scrollPending = true;
+      requestAnimationFrame(() => {
+        out.scrollTop = out.scrollHeight;
+        scrollPending = false;
+      });
+    }
+  }
+  function activity(text = "") {
+    stateLabel.textContent = text;
+    stateLabel.classList.toggle("waiting", !promptForm.hidden);
   }
   function toggle(running) {
-    busy = running;
     run.hidden = running;
     if (check) check.hidden = running;
     stop.hidden = !running;
     code.readOnly = input.readOnly = $("#reset").disabled = running;
+    batch.disabled = running || !interactive;
+    promptForm.hidden = true;
+    answer.value = "";
   }
   function abort(text) {
     terminate();
     toggle(false);
-    display(text, "error");
+    activity("Остановлено");
+    if (out.className === "result") append("\n" + text, "stderr");
+    else display(text, "error");
   }
+
+  function submitLine(value) {
+    if (promptForm.hidden || !execution) return;
+    promptForm.hidden = true;
+    append(value === undefined ? "^D\n" : value + "\n", "echo");
+    answer.value = "";
+    activity("Выполняется");
+    execution.submit(value);
+  }
+  promptForm.onsubmit = event => {
+    event.preventDefault();
+    submitLine(answer.value);
+  };
+  $("#eof").onclick = () => submitLine(undefined);
+  answer.onkeydown = event => {
+    if (event.ctrlKey && event.key.toLowerCase() === "d" && answer.value === "") {
+      event.preventDefault();
+      submitLine(undefined);
+    }
+  };
   function grade(results) {
     let passed = 0;
     for (const [i, [actual, error]] of results.entries()) {
@@ -352,32 +427,45 @@ function editor(l, isTask) {
     display(`Верно! Пройдено тестов: ${passed} из ${l.tests.length}.\nПрогресс сохранён.`, "success");
   }
   function execute(grading) {
-    if (busy) return;
-    const failure = "Не удалось запустить Python. Проверь подключение к интернету и доступ к cdn.jsdelivr.net, затем попробуй ещё раз.";
-    display(worker ? "Выполняем код…" : "Загружаем Python… Первый запуск может занять минуту.");
-    toggle(true);
-    try {
-      worker ??= new Worker("python-worker.js");
-      timer = setTimeout(() => abort(failure), 90000);
-      worker.onerror = () => abort(failure);
-      worker.onmessage = ({ data }) => {
-        clearTimeout(timer);
-        if (data.status === "running") {
-          display("Выполняем код…");
-          timer = setTimeout(() => abort("Время вышло. Проверь условие выхода из цикла."), 8000);
-        } else if (data.status === "done") {
-          toggle(false);
-          if (grading) return grade(data.results);
-          const [text, error] = data.results[0];
-          display(text + error || "Программа завершилась без вывода.", error ? "error" : "result");
-        } else {
-          abort(failure);
-        }
-      };
-      worker.postMessage({code: code.value, inputs: grading ? l.tests.map(t => t[0]) : [input.value]});
-    } catch {
-      abort(failure);
+    if (execution) return;
+    const inputs = grading ? l.tests.map(t => t[0]) : [batch.checked ? input.value : null];
+    if (code.value.length > 128000 || inputs.some(text => text?.length > 128000)) {
+      return display("Код и ввод ограничены 128 000 символов каждый.", "error");
     }
+    display("Загружаем Python… Первый запуск может занять минуту.");
+    activity("Запуск");
+    toggle(true);
+    execution = startPython({ code: code.value, inputs, grading }, data => {
+      switch (data.status) {
+        case "running":
+          display("", "result");
+          activity(grading ? "Проверка" : "Выполняется");
+          break;
+        case "output":
+          append(data.text, data.stream);
+          break;
+        case "input":
+          promptForm.hidden = false;
+          activity("Ожидание ввода");
+          answer.focus({ preventScroll: true });
+          promptForm.scrollIntoView({ block: "nearest" });
+          break;
+        case "failed":
+          abort(data.error);
+          break;
+        case "done": {
+          execution = null;
+          toggle(false);
+          activity();
+          if (grading) return grade(data.results);
+          const [, error] = data.results[0];
+          if (error) append(error, "stderr");
+          if (!out.textContent) display("Программа завершилась без вывода.");
+          activity(error ? "Ошибка" : "Завершено");
+          break;
+        }
+      }
+    });
   }
   run.onclick = () => execute(false);
   if (check) check.onclick = () => execute(true);
@@ -385,7 +473,7 @@ function editor(l, isTask) {
 }
 
 function render() {
-  if (busy) terminate();
+  terminate();
   const [route, id] = location.hash.slice(1).split("/");
   const l = lessons.find(item => item.id === id);
   const page = l && ["lesson", "task"].includes(route) ? route :

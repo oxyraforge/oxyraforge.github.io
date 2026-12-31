@@ -366,3 +366,28 @@ pre { background: #f5f5fa; color: #313047; padding: 15px; border-radius: 10px; w
   .actions a svg { display: none }
 }
 
+
+/* Interactive Python console */
+.input-mode > label { display: inline-flex; gap: 9px; align-items: center; cursor: pointer }
+#preset { padding-top: 12px }
+.console-title { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin: 20px 0 8px }
+.console-title h3 { margin: 0 }
+#run-state { font-size: 13px; font-weight: 700; color: var(--muted) }
+#run-state.waiting { display: flex; align-items: center; gap: 7px; color: #6233cf }
+#run-state.waiting::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--violet) }
+#terminal { background: #f5f5fa; border-radius: 12px; overflow: hidden }
+#terminal:focus-within { box-shadow: 0 0 0 2px #ac92ff }
+#stdout { word-break: break-word }
+#stdout .stderr { color: #a92440 }
+#stdout .echo { font-weight: 700; color: #6338ca }
+#console-input { display: flex; align-items: center; gap: 6px; padding: 8px 10px; background: var(--soft); border-top: 1px solid #e3dcff }
+#console-input span { font-size: 24px; color: var(--violet); padding-left: 3px }
+#answer { background: transparent; padding: 6px 2px; font: 16px/1.5 var(--mono); flex: 1; border: 0; outline: none }
+#console-input button { font-size: 13px; border-radius: 8px; padding: 8px 10px; white-space: nowrap }
+#eof { color: #654d92 }
+@media (max-width: 430px) {
+  #console-input { gap: 3px; padding: 6px }
+  #console-input button { padding: 9px 6px; font-size: 12px }
+  #run-state { font-size: 12px }
+}
+
