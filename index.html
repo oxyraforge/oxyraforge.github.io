@@ -1,11 +1,43 @@
 <!doctype html>
-<html lang="en">
+<html lang="ru">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Document</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="description" content="Бесплатный курс Python на русском с примерами, интерактивными задачами и проектами. Пиши и запускай код прямо в браузере.">
+  <title>PyStep — Python с нуля</title>
+  <link rel="icon" href="mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="course.js"></script>
+  <script defer src="app.js"></script>
 </head>
 <body>
-Hello world
+  <header>
+    <div class="wrap bar">
+      <a class="brand" href="#course" aria-label="PyStep — главная"><img src="mark.svg" width="36" height="36" alt="">PyStep</a>
+      <nav aria-label="Разделы сайта">
+        <a href="#course" data-icon="book">Курс</a>
+        <a href="#practice" data-icon="code">Практика</a>
+        <a href="#sandbox" data-icon="terminal">Песочница</a>
+      </nav>
+      <button id="profile" aria-haspopup="dialog"></button>
+    </div>
+  </header>
+  <p id="warning" class="wrap" role="alert" hidden>Хранилище браузера недоступно или заполнено. Новые изменения могут исчезнуть при перезагрузке.</p>
+  <main class="wrap" tabindex="-1"><noscript>Для работы курса включи JavaScript в браузере.</noscript></main>
+  <dialog aria-labelledby="profile-title">
+    <form>
+      <h2 id="profile-title">Профили</h2>
+      <p>Имя, прогресс и код сохраняются в этом браузере. Любой, кто им пользуется, может открыть профиль. При очистке данных сайта записи удалятся.</p>
+      <div id="users"></div>
+      <label for="username">Новый профиль</label>
+      <input id="username" placeholder="Твоё имя" required maxlength="24" autocomplete="off" pattern=".*\S.*">
+      <label id="transfer"><input type="checkbox" checked> Скопировать прогресс и код гостя</label>
+      <div class="actions">
+        <button class="primary">Создать</button>
+        <button type="button" id="close">Закрыть</button>
+      </div>
+    </form>
+  </dialog>
 </body>
 </html>
